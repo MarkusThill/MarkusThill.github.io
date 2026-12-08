@@ -20,6 +20,13 @@ git -C tools/connect4_rl/.techdays26 checkout c18a0b5f3f2a3fdc48fec5c8872c698ac6
 tools/connect4_rl/.venv/bin/pip install --no-deps -e tools/connect4_rl/.techdays26
 ```
 
+The Connect-4 experiments of part 7 additionally need PyTorch and the BitBully solver; the CPU build is sufficient:
+
+```bash
+tools/connect4_rl/.venv/bin/pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+tools/connect4_rl/.venv/bin/pip install bitbully==0.0.79
+```
+
 `.venv/` and `.techdays26/` are not committed.
 
 ## Conventions
@@ -41,6 +48,8 @@ tools/connect4_rl/.venv/bin/pip install --no-deps -e tools/connect4_rl/.techdays
 | --- | --- | --- |
 | `frozen_lake_rl.py` | part 3 | module: environment factory, the two fixed policies, first-visit Monte Carlo, TD(0), Q-learning, greedy evaluation, and the model-based reference computations |
 | `make_frozen_lake_figures.py` | part 3 | all figures and both videos of the Frozen Lake post; caches `data/prediction_*.json`, `data/q_learning.json` and `data/q_learning_tables.npz`. Board figures come from `FrozenLakeEnv`'s own renderer (sprites plus `set_v`/`set_q` overlays, as in the Lab 1 notebook), re-rendered at 2× resolution by `render_board()` |
+| `connect4_environment.py` | part 7 | module: random games on a batch of boards, throughput, counting of state-action pairs and afterstates, table lookups of the n-tuple network, shared weights between positions of a game, comparison of the greedy move with BitBully |
+| `make_connect4_environment_figures.py` | part 7 | all figures, the thumbnail and the video of the post; caches every number of the post in `data/post07/numbers.json` (about 6 minutes on an Intel Core i7-3520M). Boards are drawn with `techdays26.gui_common.draw_board`. Needs the released agent, `checkpoints/L_repeat_1_step_25000.pt` (or `--checkpoint`) |
 | `connect4_results.py` | part 9 | module: loads a training run (the notebook's folder with `0_params.json` and per-repeat `0_metrics.json` / `0_arena_metrics.json`, or its extract in `assets/data/`), orients arena results to the learned agent, timing without evaluation pauses (`evaluation_pauses`, `training_time`, `check_timing`), bootstrap CI, estimated game count — the code quoted in the post |
 | `make_connect4_results_figures.py` | part 9 | learning curve over training minutes, final win/draw/loss per opponent and side, win rate vs. opponent ε, training/evaluation time split; `--run <folder or extract> --out <dir> [--numbers <json>]`; the published figures come from `assets/data/2026-08-27-near-perfect-connect4-in-five-minutes/` (identical to the raw run folder). Test renders of the older L run go to a scratch directory, never to `assets/` |
 | `make_connect4_comparison_figures.py` | part 9 | comparison of the recipe with the variants (τ = 0.05; decaying ε with λ = 0.75, n = 8): learning curves with CI bands and late-phase win rates (last five evaluations pooled), early head start with a bootstrap CI of the difference; `--run label=folder` (repeatable), `--out`, `--numbers` (→ `data/post09/comparison_numbers.json`) |
@@ -56,6 +65,12 @@ tools/connect4_rl/.venv/bin/pip install --no-deps -e tools/connect4_rl/.techdays
 SDL_VIDEODRIVER=dummy tools/connect4_rl/.venv/bin/python tools/connect4_rl/make_frozen_lake_figures.py
 ```
 
+Part 7:
+
+```bash
+tools/connect4_rl/.venv/bin/python tools/connect4_rl/make_connect4_environment_figures.py
+```
+
 The widget check:
 
 ```bash
@@ -67,7 +82,7 @@ node tools/connect4_rl/check_ntuple_widget.mjs assets/data/connect4-ntuple-agent
 
 Checkpoints (≈105 MB each) live in `checkpoints/`, which is not committed.
 
-A full run from an empty `data/` takes roughly 45 minutes on an Intel Core i7-3520M (most of it
+A full run of the Frozen Lake script from an empty `data/` takes roughly 45 minutes on an Intel Core i7-3520M (most of it
 in the 2 × 5 prediction runs of 20,000 episodes and in the evaluation episodes of the five
 Q-learning runs); with the caches in place, only the figures and videos are regenerated.
 
