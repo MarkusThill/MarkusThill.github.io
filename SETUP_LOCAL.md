@@ -183,7 +183,7 @@ Deployment is **automatic**. The GitHub Actions workflow (`.github/workflows/dep
 
 The workflow:
 1. Checks out the repo **with submodules** (`submodules: recursive`)
-2. Sets up Ruby 3.3.5 and Python 3.13
+2. Sets up Ruby 3.3 (latest patch release) and Python 3.13
 3. Installs ImageMagick and `nbconvert` (for Jupyter)
 4. Builds with `bundle exec jekyll build` in production mode
 5. Purges unused CSS with PurgeCSS

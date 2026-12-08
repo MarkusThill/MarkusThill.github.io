@@ -222,7 +222,7 @@ explicitly legal in a site built from the template. See
 
 | | |
 | --- | --- |
-| Ruby | **3.3.5** (matches CI) |
+| Ruby | **3.3.5** locally, latest 3.3.x in CI |
 | Bundler | **4.0.6** |
 | Node | 20 in CI |
 
