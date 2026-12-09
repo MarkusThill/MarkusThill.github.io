@@ -1,0 +1,452 @@
+{
+ "cut_at_random_0": {
+  "first_move": "d",
+  "wins": 140,
+  "draws": 46,
+  "losses": 14,
+  "wins_after_d": 140,
+  "draws_after_d": 46,
+  "losses_after_d": 14
+ },
+ "cut_at_random_1": {
+  "first_move": "d",
+  "wins": 175,
+  "draws": 18,
+  "losses": 7,
+  "wins_after_d": 175,
+  "draws_after_d": 18,
+  "losses_after_d": 7
+ },
+ "cut_at_random_2": {
+  "first_move": "d",
+  "wins": 129,
+  "draws": 32,
+  "losses": 39,
+  "wins_after_d": 129,
+  "draws_after_d": 32,
+  "losses_after_d": 39
+ },
+ "cut_at_random_3": {
+  "first_move": "d",
+  "wins": 55,
+  "draws": 25,
+  "losses": 120,
+  "wins_after_d": 55,
+  "draws_after_d": 25,
+  "losses_after_d": 120
+ },
+ "cut_at_random_4": {
+  "first_move": "d",
+  "wins": 127,
+  "draws": 12,
+  "losses": 61,
+  "wins_after_d": 127,
+  "draws_after_d": 12,
+  "losses_after_d": 61
+ },
+ "learn_from_random_0": {
+  "first_move": "d",
+  "wins": 104,
+  "draws": 81,
+  "losses": 15,
+  "wins_after_d": 104,
+  "draws_after_d": 81,
+  "losses_after_d": 15
+ },
+ "learn_from_random_1": {
+  "first_move": "d",
+  "wins": 97,
+  "draws": 58,
+  "losses": 45,
+  "wins_after_d": 97,
+  "draws_after_d": 58,
+  "losses_after_d": 45
+ },
+ "learn_from_random_2": {
+  "first_move": "d",
+  "wins": 161,
+  "draws": 23,
+  "losses": 16,
+  "wins_after_d": 161,
+  "draws_after_d": 23,
+  "losses_after_d": 16
+ },
+ "learn_from_random_3": {
+  "first_move": "d",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 0,
+  "draws_after_d": 0,
+  "losses_after_d": 200
+ },
+ "learn_from_random_4": {
+  "first_move": "d",
+  "wins": 78,
+  "draws": 35,
+  "losses": 87,
+  "wins_after_d": 78,
+  "draws_after_d": 35,
+  "losses_after_d": 87
+ },
+ "no_exploration_0": {
+  "first_move": "a",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 0,
+  "draws_after_d": 0,
+  "losses_after_d": 200
+ },
+ "no_exploration_1": {
+  "first_move": "d",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 0,
+  "draws_after_d": 0,
+  "losses_after_d": 200
+ },
+ "no_exploration_2": {
+  "first_move": "c",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 0,
+  "draws_after_d": 0,
+  "losses_after_d": 200
+ },
+ "no_exploration_3": {
+  "first_move": "a",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 0,
+  "draws_after_d": 0,
+  "losses_after_d": 200
+ },
+ "no_exploration_4": {
+  "first_move": "c",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 0,
+  "draws_after_d": 0,
+  "losses_after_d": 200
+ },
+ "no_target_net_0": {
+  "first_move": "d",
+  "wins": 94,
+  "draws": 32,
+  "losses": 74,
+  "wins_after_d": 94,
+  "draws_after_d": 32,
+  "losses_after_d": 74
+ },
+ "no_target_net_1": {
+  "first_move": "d",
+  "wins": 31,
+  "draws": 40,
+  "losses": 129,
+  "wins_after_d": 31,
+  "draws_after_d": 40,
+  "losses_after_d": 129
+ },
+ "no_target_net_2": {
+  "first_move": "d",
+  "wins": 99,
+  "draws": 52,
+  "losses": 49,
+  "wins_after_d": 99,
+  "draws_after_d": 52,
+  "losses_after_d": 49
+ },
+ "no_target_net_3": {
+  "first_move": "d",
+  "wins": 88,
+  "draws": 19,
+  "losses": 93,
+  "wins_after_d": 88,
+  "draws_after_d": 19,
+  "losses_after_d": 93
+ },
+ "no_target_net_4": {
+  "first_move": "d",
+  "wins": 90,
+  "draws": 68,
+  "losses": 42,
+  "wins_after_d": 90,
+  "draws_after_d": 68,
+  "losses_after_d": 42
+ },
+ "recipe_0": {
+  "first_move": "b",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 84,
+  "draws_after_d": 58,
+  "losses_after_d": 58
+ },
+ "recipe_1": {
+  "first_move": "d",
+  "wins": 120,
+  "draws": 37,
+  "losses": 43,
+  "wins_after_d": 120,
+  "draws_after_d": 37,
+  "losses_after_d": 43
+ },
+ "recipe_2": {
+  "first_move": "d",
+  "wins": 96,
+  "draws": 43,
+  "losses": 61,
+  "wins_after_d": 96,
+  "draws_after_d": 43,
+  "losses_after_d": 61
+ },
+ "recipe_3": {
+  "first_move": "d",
+  "wins": 99,
+  "draws": 61,
+  "losses": 40,
+  "wins_after_d": 99,
+  "draws_after_d": 61,
+  "losses_after_d": 40
+ },
+ "recipe_4": {
+  "first_move": "d",
+  "wins": 32,
+  "draws": 49,
+  "losses": 119,
+  "wins_after_d": 32,
+  "draws_after_d": 49,
+  "losses_after_d": 119
+ },
+ "td0_0": {
+  "first_move": "d",
+  "wins": 16,
+  "draws": 8,
+  "losses": 176,
+  "wins_after_d": 16,
+  "draws_after_d": 8,
+  "losses_after_d": 176
+ },
+ "td0_1": {
+  "first_move": "b",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 0,
+  "draws_after_d": 0,
+  "losses_after_d": 200
+ },
+ "td0_2": {
+  "first_move": "d",
+  "wins": 13,
+  "draws": 5,
+  "losses": 182,
+  "wins_after_d": 13,
+  "draws_after_d": 5,
+  "losses_after_d": 182
+ },
+ "td0_3": {
+  "first_move": "d",
+  "wins": 23,
+  "draws": 34,
+  "losses": 143,
+  "wins_after_d": 23,
+  "draws_after_d": 34,
+  "losses_after_d": 143
+ },
+ "td0_4": {
+  "first_move": "b",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 6,
+  "draws_after_d": 0,
+  "losses_after_d": 194
+ },
+ "cut_at_random_5": {
+  "first_move": "d",
+  "wins": 145,
+  "draws": 28,
+  "losses": 27,
+  "wins_after_d": 145,
+  "draws_after_d": 28,
+  "losses_after_d": 27
+ },
+ "cut_at_random_6": {
+  "first_move": "d",
+  "wins": 71,
+  "draws": 34,
+  "losses": 95,
+  "wins_after_d": 71,
+  "draws_after_d": 34,
+  "losses_after_d": 95
+ },
+ "cut_at_random_7": {
+  "first_move": "d",
+  "wins": 50,
+  "draws": 31,
+  "losses": 119,
+  "wins_after_d": 50,
+  "draws_after_d": 31,
+  "losses_after_d": 119
+ },
+ "cut_at_random_8": {
+  "first_move": "d",
+  "wins": 74,
+  "draws": 39,
+  "losses": 87,
+  "wins_after_d": 74,
+  "draws_after_d": 39,
+  "losses_after_d": 87
+ },
+ "cut_at_random_9": {
+  "first_move": "d",
+  "wins": 122,
+  "draws": 52,
+  "losses": 26,
+  "wins_after_d": 122,
+  "draws_after_d": 52,
+  "losses_after_d": 26
+ },
+ "learn_from_random_5": {
+  "first_move": "d",
+  "wins": 61,
+  "draws": 31,
+  "losses": 108,
+  "wins_after_d": 61,
+  "draws_after_d": 31,
+  "losses_after_d": 108
+ },
+ "learn_from_random_6": {
+  "first_move": "d",
+  "wins": 68,
+  "draws": 13,
+  "losses": 119,
+  "wins_after_d": 68,
+  "draws_after_d": 13,
+  "losses_after_d": 119
+ },
+ "learn_from_random_7": {
+  "first_move": "d",
+  "wins": 123,
+  "draws": 16,
+  "losses": 61,
+  "wins_after_d": 123,
+  "draws_after_d": 16,
+  "losses_after_d": 61
+ },
+ "learn_from_random_8": {
+  "first_move": "d",
+  "wins": 77,
+  "draws": 31,
+  "losses": 92,
+  "wins_after_d": 77,
+  "draws_after_d": 31,
+  "losses_after_d": 92
+ },
+ "learn_from_random_9": {
+  "first_move": "c",
+  "wins": 0,
+  "draws": 15,
+  "losses": 185,
+  "wins_after_d": 126,
+  "draws_after_d": 40,
+  "losses_after_d": 34
+ },
+ "no_target_net_5": {
+  "first_move": "d",
+  "wins": 0,
+  "draws": 0,
+  "losses": 200,
+  "wins_after_d": 0,
+  "draws_after_d": 0,
+  "losses_after_d": 200
+ },
+ "no_target_net_6": {
+  "first_move": "c",
+  "wins": 0,
+  "draws": 33,
+  "losses": 167,
+  "wins_after_d": 71,
+  "draws_after_d": 20,
+  "losses_after_d": 109
+ },
+ "no_target_net_7": {
+  "first_move": "d",
+  "wins": 133,
+  "draws": 31,
+  "losses": 36,
+  "wins_after_d": 133,
+  "draws_after_d": 31,
+  "losses_after_d": 36
+ },
+ "no_target_net_8": {
+  "first_move": "d",
+  "wins": 75,
+  "draws": 31,
+  "losses": 94,
+  "wins_after_d": 75,
+  "draws_after_d": 31,
+  "losses_after_d": 94
+ },
+ "no_target_net_9": {
+  "first_move": "d",
+  "wins": 74,
+  "draws": 60,
+  "losses": 66,
+  "wins_after_d": 74,
+  "draws_after_d": 60,
+  "losses_after_d": 66
+ },
+ "recipe_5": {
+  "first_move": "d",
+  "wins": 71,
+  "draws": 75,
+  "losses": 54,
+  "wins_after_d": 71,
+  "draws_after_d": 75,
+  "losses_after_d": 54
+ },
+ "recipe_6": {
+  "first_move": "d",
+  "wins": 77,
+  "draws": 63,
+  "losses": 60,
+  "wins_after_d": 77,
+  "draws_after_d": 63,
+  "losses_after_d": 60
+ },
+ "recipe_7": {
+  "first_move": "d",
+  "wins": 91,
+  "draws": 13,
+  "losses": 96,
+  "wins_after_d": 91,
+  "draws_after_d": 13,
+  "losses_after_d": 96
+ },
+ "recipe_8": {
+  "first_move": "d",
+  "wins": 78,
+  "draws": 79,
+  "losses": 43,
+  "wins_after_d": 78,
+  "draws_after_d": 79,
+  "losses_after_d": 43
+ },
+ "recipe_9": {
+  "first_move": "d",
+  "wins": 133,
+  "draws": 24,
+  "losses": 43,
+  "wins_after_d": 133,
+  "draws_after_d": 24,
+  "losses_after_d": 43
+ }
+}

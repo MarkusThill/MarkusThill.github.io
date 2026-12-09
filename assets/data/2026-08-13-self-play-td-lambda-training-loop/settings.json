@@ -1,0 +1,89 @@
+{
+ "torch": "2.15.0+cpu",
+ "variants": {
+  "recipe": {
+   "n_steps": 5000,
+   "B": 2000,
+   "epsilon": 0.1,
+   "lam": 0.7,
+   "n_truncate": 5,
+   "tau": 0.15,
+   "lr_initial": 0.0003,
+   "lr_final": 1e-06,
+   "lr_decay": 0.99999,
+   "max_norm": 0.1,
+   "exploration": "skip",
+   "optimizer": "adam"
+  },
+  "td0": {
+   "n_steps": 5000,
+   "B": 2000,
+   "epsilon": 0.1,
+   "lam": 0.0,
+   "n_truncate": 5,
+   "tau": 0.15,
+   "lr_initial": 0.0003,
+   "lr_final": 1e-06,
+   "lr_decay": 0.99999,
+   "max_norm": 0.1,
+   "exploration": "skip",
+   "optimizer": "adam"
+  },
+  "no_target_net": {
+   "n_steps": 5000,
+   "B": 2000,
+   "epsilon": 0.1,
+   "lam": 0.7,
+   "n_truncate": 5,
+   "tau": 1.0,
+   "lr_initial": 0.0003,
+   "lr_final": 1e-06,
+   "lr_decay": 0.99999,
+   "max_norm": 0.1,
+   "exploration": "skip",
+   "optimizer": "adam"
+  },
+  "no_exploration": {
+   "n_steps": 5000,
+   "B": 2000,
+   "epsilon": 0.0,
+   "lam": 0.7,
+   "n_truncate": 5,
+   "tau": 0.15,
+   "lr_initial": 0.0003,
+   "lr_final": 1e-06,
+   "lr_decay": 0.99999,
+   "max_norm": 0.1,
+   "exploration": "skip",
+   "optimizer": "adam"
+  },
+  "learn_from_random": {
+   "n_steps": 5000,
+   "B": 2000,
+   "epsilon": 0.1,
+   "lam": 0.7,
+   "n_truncate": 5,
+   "tau": 0.15,
+   "lr_initial": 0.0003,
+   "lr_final": 1e-06,
+   "lr_decay": 0.99999,
+   "max_norm": 0.1,
+   "exploration": "learn",
+   "optimizer": "adam"
+  },
+  "cut_at_random": {
+   "n_steps": 5000,
+   "B": 2000,
+   "epsilon": 0.1,
+   "lam": 0.7,
+   "n_truncate": 5,
+   "tau": 0.15,
+   "lr_initial": 0.0003,
+   "lr_final": 1e-06,
+   "lr_decay": 0.99999,
+   "max_norm": 0.1,
+   "exploration": "cut",
+   "optimizer": "adam"
+  }
+ }
+}

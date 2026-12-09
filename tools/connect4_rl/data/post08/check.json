@@ -1,0 +1,16 @@
+{
+  "values": {
+    "positions": 4755,
+    "largest_difference": 4.759058356285095e-07
+  },
+  "training": {
+    "B": 250,
+    "n_steps": 400,
+    "nonzero_weights": 811391,
+    "nonzero_weights_outside_the_compact_tables": 0,
+    "largest_weight": 0.03613016754388809,
+    "largest_difference": 2.578948624432087e-05,
+    "relative_difference": 1.3214049431553576e-05,
+    "largest_difference_of_the_loss": 2.2351741790771484e-07
+  }
+}

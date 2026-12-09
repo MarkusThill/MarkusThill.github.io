@@ -20,7 +20,8 @@ git -C tools/connect4_rl/.techdays26 checkout c18a0b5f3f2a3fdc48fec5c8872c698ac6
 tools/connect4_rl/.venv/bin/pip install --no-deps -e tools/connect4_rl/.techdays26
 ```
 
-The Connect-4 experiments of part 7 additionally need PyTorch and the BitBully solver; the CPU build is sufficient:
+The Connect-4 experiments of parts 7 and 8 additionally need PyTorch and the BitBully solver; the CPU build is
+sufficient. Part 8 also needs `gcc` with OpenMP, since `connect4_training.py` compiles `ntuple_kernel.c` on first use:
 
 ```bash
 tools/connect4_rl/.venv/bin/pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
@@ -50,6 +51,12 @@ tools/connect4_rl/.venv/bin/pip install bitbully==0.0.79
 | `make_frozen_lake_figures.py` | part 3 | all figures and both videos of the Frozen Lake post; caches `data/prediction_*.json`, `data/q_learning.json` and `data/q_learning_tables.npz`. Board figures come from `FrozenLakeEnv`'s own renderer (sprites plus `set_v`/`set_q` overlays, as in the Lab 1 notebook), re-rendered at 2× resolution by `render_board()` |
 | `connect4_environment.py` | part 7 | module: random games on a batch of boards, throughput, counting of state-action pairs and afterstates, table lookups of the n-tuple network, shared weights between positions of a game, comparison of the greedy move with BitBully |
 | `make_connect4_environment_figures.py` | part 7 | all figures, the thumbnail and the video of the post; caches every number of the post in `data/post07/numbers.json` (about 6 minutes on an Intel Core i7-3520M). Boards are drawn with `techdays26.gui_common.draw_board`. Needs the released agent, `checkpoints/L_repeat_1_step_25000.pt` (or `--checkpoint`) |
+| `ntuple_kernel.c` | part 8 | values, afterstate values and gradients of the n-tuple network on a CPU; stores only the realisable weights and adds up every table index from one precomputed number per column |
+| `connect4_training.py` | part 8 | module: `CompactNTupleNetwork` (the network on top of the kernel, convertible from and to `NTupleNetwork`), `train` (the loop of `lab2/1_train_ntuple_net.ipynb` with the variants of the post), the weights of the λ-return, the replayed game of the credit-assignment figure, squared errors with and without random moves |
+| `check_connect4_training.py` | part 8 | runs the training cell of the notebook unchanged on a small batch, replays its moves in `train` and compares the weights (→ `data/post08/check.json`, about 10 minutes) |
+| `connect4_training_experiments.py` | part 8 | the training runs of the post: `positions` labels the test positions with BitBully, `run <variant> <seeds>` trains (→ `data/post08/runs/`), `play` lets the final agents play against perfect play (→ `data/post08/games.json`), `export` writes the published results to `assets/data/` |
+| `make_connect4_training_figures.py` | part 8 | all figures and the thumbnail of the post; numbers in `data/post08/numbers.json`. Needs the released agent and the training runs |
+| `check_quotes.py` | all | `check_quotes.py <post> <sources>`: are the Python listings of a post taken verbatim from the sources (modules or notebooks)? |
 | `connect4_results.py` | part 9 | module: loads a training run (the notebook's folder with `0_params.json` and per-repeat `0_metrics.json` / `0_arena_metrics.json`, or its extract in `assets/data/`), orients arena results to the learned agent, timing without evaluation pauses (`evaluation_pauses`, `training_time`, `check_timing`), bootstrap CI, estimated game count — the code quoted in the post |
 | `make_connect4_results_figures.py` | part 9 | learning curve over training minutes, final win/draw/loss per opponent and side, win rate vs. opponent ε, training/evaluation time split; `--run <folder or extract> --out <dir> [--numbers <json>]`; the published figures come from `assets/data/2026-08-27-near-perfect-connect4-in-five-minutes/` (identical to the raw run folder). Test renders of the older L run go to a scratch directory, never to `assets/` |
 | `make_connect4_comparison_figures.py` | part 9 | comparison of the recipe with the variants (τ = 0.05; decaying ε with λ = 0.75, n = 8): learning curves with CI bands and late-phase win rates (last five evaluations pooled), early head start with a bootstrap CI of the difference; `--run label=folder` (repeatable), `--out`, `--numbers` (→ `data/post09/comparison_numbers.json`) |
@@ -69,6 +76,24 @@ Part 7:
 
 ```bash
 tools/connect4_rl/.venv/bin/python tools/connect4_rl/make_connect4_environment_figures.py
+```
+
+Part 8 (about 6 hours for the 50 runs on an Intel Core i7-3520M; existing runs are skipped):
+
+```bash
+export OMP_NUM_THREADS=2 GOMP_SPINCOUNT=0
+py="tools/connect4_rl/.venv/bin/python tools/connect4_rl"
+$py/check_connect4_training.py
+$py/connect4_training_experiments.py positions
+for v in recipe td0 no_target_net no_exploration learn_from_random cut_at_random; do
+    $py/connect4_training_experiments.py run $v 0 1 2 3 4
+done
+for v in recipe no_target_net learn_from_random cut_at_random; do
+    $py/connect4_training_experiments.py run $v 5 6 7 8 9
+done
+$py/connect4_training_experiments.py play
+$py/connect4_training_experiments.py export
+$py/make_connect4_training_figures.py
 ```
 
 The widget check:
