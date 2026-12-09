@@ -442,3 +442,270 @@
   font-weight: bold;
   color: var(--global-theme-color);
 }
+
+/* ---- TD(lambda) training loop (reinforcement-learning series, part 8) ---- */
+
+.c4td {
+  --c4td-blue: #2a78d6;
+  --c4td-orange: #eb6834;
+}
+
+.c4td-sliders {
+  gap: 0.4rem 1.2rem;
+}
+.c4td-slider,
+.c4td-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: normal;
+  white-space: nowrap;
+  color: var(--global-text-color-light);
+}
+.c4td-slider input {
+  width: 7.5rem;
+  accent-color: var(--global-theme-color);
+}
+.c4td-slider output {
+  min-width: 2.2rem;
+  font-family: var(--bs-font-monospace, monospace);
+  color: var(--global-text-color);
+}
+.c4td-check input {
+  accent-color: var(--global-theme-color);
+}
+.c4td select {
+  font-size: 0.82rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 5px;
+  border: 1px solid var(--global-divider-color, rgba(128, 128, 128, 0.4));
+  background: transparent;
+  color: var(--global-text-color);
+  max-width: 100%;
+}
+.c4td-select {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: normal;
+  color: var(--global-text-color-light);
+}
+.c4td-select select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.c4td select option {
+  background: var(--global-bg-color);
+}
+
+.c4td-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.c4td-chart text {
+  font-family: inherit;
+}
+.c4td-grid {
+  stroke: var(--global-divider-color, rgba(128, 128, 128, 0.25));
+  stroke-width: 1;
+}
+.c4td-zero {
+  stroke: var(--global-text-color-light);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.c4td-tick {
+  font-size: 12px;
+  fill: var(--global-text-color-light);
+}
+.c4td-axis {
+  font-size: 12.5px;
+  fill: var(--global-text-color-light);
+}
+.c4td-label {
+  font-size: 11.5px;
+  fill: var(--global-text-color);
+  font-family: var(--bs-font-monospace, monospace);
+}
+rect.c4td-estimate,
+.c4bb-sw.c4td-estimate {
+  fill: var(--c4td-blue);
+  background: var(--c4td-blue);
+}
+rect.c4td-rest,
+.c4bb-sw.c4td-rest {
+  fill: var(--c4td-orange);
+  background: var(--c4td-orange);
+}
+.c4td-chart rect:hover {
+  opacity: 0.8;
+}
+
+.c4td-readout {
+  font-size: 0.85rem;
+  margin: 0.6rem 0 0;
+  min-height: 1.4rem;
+}
+
+/* credit assignment */
+.c4td-rows {
+  margin: 0.4rem 0 0.2rem;
+}
+.c4td-row {
+  margin: 0.6rem 0;
+}
+.c4td-row-title,
+.c4td-row-note {
+  font-size: 0.8rem;
+  color: var(--global-text-color-light);
+}
+.c4td-row-note {
+  font-variant-numeric: tabular-nums;
+  min-height: 1.1rem;
+}
+.c4td-strip {
+  display: grid;
+  gap: 2px;
+  margin: 0.25rem 0;
+}
+.c4td-strip span {
+  height: 1.6rem;
+  border-radius: 2px;
+  background: linear-gradient(rgba(42, 120, 214, var(--v, 0)), rgba(42, 120, 214, var(--v, 0))), var(--c4bb-empty);
+}
+.c4td-strip span.c4td-half {
+  box-shadow: inset 0 -4px 0 var(--c4td-orange);
+}
+.c4bb-sw.c4td-scale {
+  width: 2.2rem;
+  background: linear-gradient(90deg, var(--c4bb-empty), var(--c4td-blue));
+}
+.c4bb-sw.c4td-half {
+  background: var(--c4bb-empty);
+  box-shadow: inset 0 -3px 0 var(--c4td-orange);
+}
+
+/* targets in a game */
+.c4td-game {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.c4td-board-wrap {
+  flex: 0 0 11.5rem;
+}
+.c4td-game .c4td-chart {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.c4td-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  padding: 5px;
+  border-radius: 6px;
+  background: #2c5aa0;
+}
+.c4td-board span {
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: #f4f6fa;
+}
+.c4td-board span.c4play-yellow {
+  background: #f2c230;
+}
+.c4td-board span.c4play-red {
+  background: var(--c4bb-red);
+}
+.c4td-board span.c4td-last {
+  box-shadow: inset 0 0 0 3px #fff;
+}
+.c4td-board span.c4td-last-random {
+  outline: 2px dashed #fff;
+  outline-offset: -4px;
+}
+.c4td-caption {
+  font-size: 0.75rem;
+  color: var(--global-text-color-light);
+  margin: 0.4rem 0 0;
+  line-height: 1.35;
+}
+.c4td-line {
+  fill: none;
+  stroke: var(--global-text-color-light);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+.c4td-dashed {
+  stroke-dasharray: 4 3;
+}
+.c4td-now {
+  stroke: var(--global-text-color-light);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.c4td-dot,
+.c4td-dot-now {
+  fill: var(--global-text-color-light);
+  stroke: var(--global-card-bg-color, #fff);
+  stroke-width: 1.5;
+}
+.c4td-dot-now {
+  fill: var(--global-text-color);
+}
+.c4td-dot-in {
+  fill: var(--c4td-blue);
+  stroke: var(--global-card-bg-color, #fff);
+  stroke-width: 1.5;
+}
+.c4td-dot-random {
+  fill: var(--global-card-bg-color, #fff);
+  stroke: var(--global-text-color-light);
+  stroke-width: 2;
+}
+.c4td-dot-in.c4td-dot-random {
+  stroke: var(--c4td-blue);
+}
+.c4bb-sw.c4td-random-sw {
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--global-text-color-light);
+}
+.c4td-target {
+  fill: var(--global-theme-color);
+  stroke: var(--global-card-bg-color, #fff);
+  stroke-width: 1.5;
+}
+.c4bb-sw.c4td-target-sw {
+  background: var(--global-theme-color);
+  transform: rotate(45deg) scale(0.85);
+}
+.c4td-error {
+  stroke: var(--global-theme-color);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+@media (max-width: 640px) {
+  .c4td-game {
+    flex-direction: column;
+  }
+  .c4td-board-wrap {
+    flex: none;
+    width: 11rem;
+  }
+  .c4td-slider input {
+    width: 4.5rem;
+  }
+  .c4td-strip span {
+    height: 1.2rem;
+  }
+}

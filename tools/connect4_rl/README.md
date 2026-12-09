@@ -56,6 +56,8 @@ tools/connect4_rl/.venv/bin/pip install bitbully==0.0.79
 | `check_connect4_training.py` | part 8 | runs the training cell of the notebook unchanged on a small batch, replays its moves in `train` and compares the weights (→ `data/post08/check.json`, about 10 minutes) |
 | `connect4_training_experiments.py` | part 8 | the training runs of the post: `positions` labels the test positions with BitBully, `run <variant> <seeds>` trains (→ `data/post08/runs/`), `play` lets the final agents play against perfect play (→ `data/post08/games.json`), `export` writes the published results to `assets/data/` |
 | `make_connect4_training_figures.py` | part 8 | all figures and the thumbnail of the post; numbers in `data/post08/numbers.json`. Needs the released agent and the training runs |
+| `export_td_widget_data.py` | part 8 | the eight self-play games of the target widget (→ `assets/data/2026-08-13-self-play-td-lambda-training-loop/selfplay-games.json`) and reference values for its check: weights of the λ-return, the replayed game of the credit-assignment widget, and the targets which `train` computes for the stored games (→ `data/post08/widget_reference.json`). Needs the released agent |
+| `check_td_widgets.mjs` | part 8 | loads the shipped `assets/js/connect4-td.js` and compares its weights, replays and targets with the reference (largest difference 2.2e-16 for weights and replays, 5.0e-5 for targets, since the stored values are rounded to four decimals) |
 | `check_quotes.py` | all | `check_quotes.py <post> <sources>`: are the Python listings of a post taken verbatim from the sources (modules or notebooks)? |
 | `connect4_results.py` | part 9 | module: loads a training run (the notebook's folder with `0_params.json` and per-repeat `0_metrics.json` / `0_arena_metrics.json`, or its extract in `assets/data/`), orients arena results to the learned agent, timing without evaluation pauses (`evaluation_pauses`, `training_time`, `check_timing`), bootstrap CI, estimated game count — the code quoted in the post |
 | `make_connect4_results_figures.py` | part 9 | learning curve over training minutes, final win/draw/loss per opponent and side, win rate vs. opponent ε, training/evaluation time split; `--run <folder or extract> --out <dir> [--numbers <json>]`; the published figures come from `assets/data/2026-08-27-near-perfect-connect4-in-five-minutes/` (identical to the raw run folder). Test renders of the older L run go to a scratch directory, never to `assets/` |
@@ -94,9 +96,11 @@ done
 $py/connect4_training_experiments.py play
 $py/connect4_training_experiments.py export
 $py/make_connect4_training_figures.py
+$py/export_td_widget_data.py
+node tools/connect4_rl/check_td_widgets.mjs
 ```
 
-The widget check:
+The widget check of part 9:
 
 ```bash
 # Python environment with PyTorch and techdays26; the shipped agent is repeat 1 of the L run (selection tournament)

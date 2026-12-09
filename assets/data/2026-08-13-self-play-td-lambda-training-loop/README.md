@@ -12,6 +12,7 @@ with 2,000 boards and 5,000 steps.
 | `curves.csv`       | Training metrics and share of correct moves, one row per run and every 100 training steps  |
 | `winner-known.csv` | How often the value of a position names the later winner, for nine steps of each run       |
 | `games.csv`        | Results of the final agents as the first player against perfect play, one row per run      |
+| `selfplay-games.json` | Eight self-play games with the values of all positions, loaded by the interactive target widget of the post |
 
 All files share the columns `variant` and `seed`:
 
@@ -61,3 +62,16 @@ over two consecutive distances.
 | `first_move`                                        | First move of the agent on the empty board (column `a` to `g`)                |
 | `wins`, `draws`, `losses`                           | Results of 200 games                                                          |
 | `wins_after_d`, `draws_after_d`, `losses_after_d`   | The same for 200 games in which the first move is given as `d`, the winning one |
+
+## `selfplay-games.json`
+
+The first game is the example of the post (moves `daefddedcbeecbf`). The other seven are games of the released agent of
+part 9 against itself with ε = 0.1 (three won by Yellow, three by Red, one draw; between 29 and 42 moves, each with four
+random moves). The values come from the same agent.
+
+| Field    | Meaning                                                                                                   |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| `moves`  | The columns played, `a` to `g`                                                                            |
+| `random` | One character per move: `1` if the move was random; in the first game, a move which differs from the greedy one |
+| `values` | Value of the position after k moves from Yellow's point of view, k = 0 to the number of moves − 1, rounded to four decimals |
+| `result` | Outcome of the game: +1 Yellow wins, −1 Red wins, 0 draw                                                  |

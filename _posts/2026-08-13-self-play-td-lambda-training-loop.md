@@ -143,6 +143,17 @@ replays. The right half shows the same experiment with the target which we actua
    caption="A table of values learns from one game with 30 moves which is replayed over and over. Each row of the two images shows the values of all positions after a certain number of replays, from the empty board on the left to the last position before the win on the right. The orange line marks the first replay after which a position has reached a value of 0.5. The step size is 0.5 in both cases."
 %}
 
+The experiment can be repeated in the following widget, with the replays one at a time or as an animation. The colour of
+each cell is the value of a position, and an orange bar below a cell marks a value of at least 0.5. The sliders change
+the step size, the length of the game and the settings λ and n of the target, which the next section explains.
+
+<link rel="stylesheet" href="{{ '/assets/css/connect4-widgets.css' | relative_url }}" />
+
+<div class="c4bb c4td" data-c4-credit></div>
+
+<script src="{{ '/assets/js/connect4-td.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/connect4-td-widgets.js' | relative_url }}"></script>
+
 <br>
 
 ## The truncated λ-Return
@@ -182,6 +193,11 @@ If the game ends after $$m\le n$$ moves, all further values in equation \eqref{e
 Their weights add up to $$\lambda^{m-1}$$, so the result of the game receives the complete rest of the weight. This is
 why positions close to the end learn mostly from what really happened, whereas positions in the opening learn from
 estimates only.
+
+The weights for other settings can be explored in the next widget. The third slider lets the game end within the window,
+so that the result of the game takes the place of the more distant values.
+
+<div class="c4bb c4td" data-c4-lambda-weights data-lambda="0.7" data-n="5"></div>
 
 The usual description of TD(λ) works in the opposite direction. It leaves an **eligibility trace** on each weight, which
 fades away with the factor $$\lambda$$, and lets a TD error act on all weights according to their traces. This is how we
@@ -241,6 +257,15 @@ $$
 and the TD error is $$0.941-0.051=0.890$$. The solver agrees with the target, by the way. The move e wins as well, just
 two moves later than c, and the network had simply misjudged it. The example also shows what exploration is good for.
 The greedy agent would have played c each time and would never have found out that its opinion of e was wrong.
+
+The following widget computes the targets for all positions of this game and of seven further games which the same agent
+played against itself. It uses the same procedure as the training loop, and for $$\lambda=0.7$$, $$n=5$$ and the position
+after 11 moves of the first game, it arrives at the target of the figure. The upper part shows the values of all
+positions, and the bars in the lower part show with which weights they enter the target of the selected position.
+Positions in which a random move was made are not updated, for reasons which the next section explains, and the checkbox
+switches to a variant which we will meet at the end of the post.
+
+<div class="c4bb c4td" data-c4-td-game data-games="{{ '/assets/data/2026-08-13-self-play-td-lambda-training-loop/selfplay-games.json' | relative_url }}"></div>
 
 <br>
 
@@ -653,11 +678,16 @@ agent can be challenged directly in the browser.
   were trained
 - **Interactive notebook** —
   [`lab2/0_problem_illustration.ipynb`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/0_problem_illustration.ipynb),
-  with widgets for the credit assignment and for a single training step
+  with widgets for the credit assignment, the weights of the λ-return and the targets of single positions, which the
+  widgets of this post recreate in JavaScript
 - **Fast version for the CPU, experiments and figures of this post** — `ntuple_kernel.c`, `connect4_training.py`,
   `check_connect4_training.py`, `connect4_training_experiments.py` and `make_connect4_training_figures.py` in
   `tools/connect4_rl/` in the
   [source of this blog](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/tools/connect4_rl)
+- **Widgets of this post** — `connect4-td.js` (weights, replays and targets) and `connect4-td-widgets.js` in
+  [`assets/js/`](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/js);
+  `export_td_widget_data.py` and `check_td_widgets.mjs` in `tools/connect4_rl/` compare the targets with those of the
+  training loop
 - **Results of the laptop experiments** —
   [`assets/data/2026-08-13-self-play-td-lambda-training-loop/`](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/data/2026-08-13-self-play-td-lambda-training-loop),
   with a description of all columns
