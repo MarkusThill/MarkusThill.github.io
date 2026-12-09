@@ -1,0 +1,1074 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta name="google-site-verification" content="E-cxXp9JBE8VIacUnRQwevqTkuNkkzBBa1HqjqIIgt4"> <meta http-equiv="Permissions-Policy" content="interest-cohort=()"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="X-UA-Compatible" content="IE=edge"> <title> Self-Play That Learns: The TD(λ) Connect-4 Training Loop | Markus Thill </title> <meta name="author" content="Markus Thill"> <meta name="description" content="How an n-tuple network learns Connect-4 from its own games: the truncated λ-return, the treatment of random moves, one gradient step worked out by hand, the target network and the complete training loop, with a look at the logs of the real runs and experiments which leave out one part at a time."> <meta name="keywords" content="machine-learning, mathematics, algorithms, programming, technical-tutorials, engineering-notes"> <meta property="og:site_name" content="Markus Thill"> <meta property="og:type" content="article"> <meta property="og:title" content="Markus Thill | Self-Play That Learns: The TD(λ) Connect-4 Training Loop"> <meta property="og:url" content="https://MarkusThill.github.io/blog/2026/self-play-td-lambda-training-loop/"> <meta property="og:description" content="How an n-tuple network learns Connect-4 from its own games: the truncated λ-return, the treatment of random moves, one gradient step worked out by hand, the target network and the complete training loop, with a look at the logs of the real runs and experiments which leave out one part at a time."> <meta property="og:image" content="https://MarkusThill.github.io/assets/img/social-preview.svg"> <meta property="og:locale" content="en"> <meta name="twitter:card" content="summary"> <meta name="twitter:title" content="Self-Play That Learns: The TD(λ) Connect-4 Training Loop"> <meta name="twitter:description" content="How an n-tuple network learns Connect-4 from its own games: the truncated λ-return, the treatment of random moves, one gradient step worked out by hand, the target network and the complete training loop, with a look at the logs of the real runs and experiments which leave out one part at a time."> <meta name="twitter:image" content="https://MarkusThill.github.io/assets/img/social-preview.svg"> <script type="application/ld+json">
+    {
+        "author":
+        {
+            "@type": "Person",
+            "name": "Markus Thill"
+        },
+        "url": "https://MarkusThill.github.io/blog/2026/self-play-td-lambda-training-loop/",
+        "@type": "BlogPosting",
+        "description": "How an n-tuple network learns Connect-4 from its own games: the truncated λ-return, the treatment of random moves, one gradient step worked out by hand, the target network and the complete training loop, with a look at the logs of the real runs and experiments which leave out one part at a time.",
+        "headline": "Self-Play That Learns&#58; The TD(λ) Connect-4 Training Loop",
+        
+        "sameAs": ["https://github.com/MarkusThill","https://www.linkedin.com/in/markus-thill-a4991090","https://www.researchgate.net/profile/Markus-Thill/","https://scholar.google.com/citations?user=Bu5eFxQAAAAJ","https://projecteuler.net/"],
+        
+        "name": "Markus Thill",
+        "@context": "https://schema.org"
+    }
+  </script> <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;"> <style>
+  :root {
+    --max-content-width: 1000px;
+  }
+</style> <link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous"> <link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous"> <link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap"> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light"> <link rel="shortcut icon" href="data:image/svg+xml,&lt;svg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22&gt;&lt;text%20y=%22.9em%22%20font-size=%2290%22&gt;%F0%9F%8D%95&lt;/text&gt;&lt;/svg&gt;"> <link rel="stylesheet" href="/assets/css/main.css?v=3116ba77db9ee1581d05bb3e86fbf7f1"> <link rel="canonical" href="https://markusthill.github.io/blog/2026/self-play-td-lambda-training-loop/"> <script src="/assets/js/theme.js?v=5286c3e4c334d0ecb8fc0c40ff4fa7ec"></script> <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark"> <script>
+    initTheme();
+  </script> </head> <body class="fixed-top-nav "> <header> <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation"> <div class="container"> <a class="navbar-brand title font-weight-lighter" href="/"> <span class="font-weight-bold">Markus</span> Thill </a> <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation"> <span class="sr-only">Toggle navigation</span> <span class="icon-bar top-bar"></span> <span class="icon-bar middle-bar"></span> <span class="icon-bar bottom-bar"></span> </button> <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav"> <ul class="navbar-nav navbar-menu-list flex-nowrap"> <li class="nav-item "> <a class="nav-link" href="/"> </a> </li> <li class="nav-item "> <a class="nav-link" href="/about">about </a> </li> <li class="nav-item active"> <a class="nav-link" href="/index.html">blog </a> </li> <li class="nav-item "> <a class="nav-link" href="/publications/">publications </a> </li> <li class="nav-item "> <a class="nav-link" href="/projects/">projects </a> </li> <li class="nav-item dropdown "> <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-nav-dropdown-toggle="true" aria-haspopup="true" aria-expanded="false">docs </a> <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown"> <a class="dropdown-item " href="https://markusthill.github.io/BitBully/" rel="external nofollow noopener" target="_blank">BitBully</a> <a class="dropdown-item " href="https://markusthill.github.io/bitbully-databases/" rel="external nofollow noopener" target="_blank">BitBully Databases</a> <a class="dropdown-item " href="https://markusthill.github.io/tcn-ae/" rel="external nofollow noopener" target="_blank">TCN-AE</a> </div> </li> <li class="nav-item"> <button id="search-toggle" type="button" title="Search" aria-label="Open search"> <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span> </button> </li> <li class="toggle-container"> <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme"> <i class="fa-half-sun-moon" id="light-toggle-system"></i> <i class="fa-solid fa-moon" id="light-toggle-dark"></i> <i class="fa-solid fa-sun" id="light-toggle-light"></i> </button> </li> </ul> </div> </div> </nav> <progress id="progress" value="0"> <div class="progress-container"> <span class="progress-bar"></span> </div> </progress> </header> <div class="container mt-5" role="main"> <div class="post"> <header class="post-header"> <h1 class="post-title">Self-Play That Learns: The TD(λ) Connect-4 Training Loop</h1> <p class="post-meta"> Created on August 13, 2026 </p> <p class="post-tags"> <a href="/blog/2026"> <i class="fa-solid fa-calendar fa-sm"></i> 2026 </a>   ·   <a href="/blog/tag/reinforcement-learning"> <i class="fa-solid fa-hashtag fa-sm"></i> reinforcement learning</a>   <a href="/blog/tag/temporal-difference-learning"> <i class="fa-solid fa-hashtag fa-sm"></i> temporal difference learning</a>   <a href="/blog/tag/self-play"> <i class="fa-solid fa-hashtag fa-sm"></i> self-play</a>   <a href="/blog/tag/n-tuple-networks"> <i class="fa-solid fa-hashtag fa-sm"></i> n-tuple networks</a>   <a href="/blog/tag/connect-4"> <i class="fa-solid fa-hashtag fa-sm"></i> Connect-4</a>   <a href="/blog/tag/ai"> <i class="fa-solid fa-hashtag fa-sm"></i> AI</a>   <a href="/blog/tag/python"> <i class="fa-solid fa-hashtag fa-sm"></i> python</a>   ·   <a href="/blog/category/ml"> <i class="fa-solid fa-tag fa-sm"></i> ML</a>   <a href="/blog/category/programming"> <i class="fa-solid fa-tag fa-sm"></i> programming</a> </p> </header> <article class="post-content"> <div id="table-of-contents"> <ul id="toc" class="section-nav"> <li class="toc-entry toc-h2"><a href="#notation">Notation</a></li> <li class="toc-entry toc-h2"><a href="#the-training-step-at-a-glance">The Training Step at a Glance</a></li> <li class="toc-entry toc-h2"> <a href="#learning-from-a-single-move">Learning from a single Move</a> <ul> <li class="toc-entry toc-h4"><a href="#the-long-way-back-to-the-opening">The long Way back to the Opening</a></li> </ul> </li> <li class="toc-entry toc-h2"> <a href="#the-truncated-%CE%BB-return">The truncated λ-Return</a> <ul> <li class="toc-entry toc-h4"><a href="#the-ring-buffer">The Ring Buffer</a></li> <li class="toc-entry toc-h4"><a href="#an-example">An Example</a></li> </ul> </li> <li class="toc-entry toc-h2"><a href="#random-moves-and-their-consequences">Random Moves and their Consequences</a></li> <li class="toc-entry toc-h2"> <a href="#the-gradient-step">The Gradient Step</a> <ul> <li class="toc-entry toc-h4"><a href="#the-size-of-an-update">The Size of an Update</a></li> <li class="toc-entry toc-h4"><a href="#clipping-and-the-learning-rate">Clipping and the Learning Rate</a></li> </ul> </li> <li class="toc-entry toc-h2"><a href="#the-target-network">The Target Network</a></li> <li class="toc-entry toc-h2"><a href="#the-complete-loop">The complete Loop</a></li> <li class="toc-entry toc-h2"><a href="#the-training-seen-from-the-inside">The Training seen from the Inside</a></li> <li class="toc-entry toc-h2"> <a href="#training-on-a-laptop">Training on a Laptop</a> <ul> <li class="toc-entry toc-h4"><a href="#how-the-knowledge-spreads">How the Knowledge spreads</a></li> <li class="toc-entry toc-h4"><a href="#one-component-at-a-time">One Component at a Time</a></li> </ul> </li> <li class="toc-entry toc-h2"><a href="#summary-and-outlook">Summary and Outlook</a></li> <li class="toc-entry toc-h2"><a href="#source-code">Source Code</a></li> <li class="toc-entry toc-h2"><a href="#appendix-settings-of-the-laptop-experiments">Appendix: Settings of the Laptop Experiments</a></li> <li class="toc-entry toc-h2"><a href="#references">References</a></li> </ul> </div> <hr> <div id="markdown-content"> <p>This post is the 8th part of a series of 9 articles:</p> <ol> <li>Reinforcement Learning: Learning by Doing, Not by Labels</li> <li>Rewards, Returns and Value Functions: What Is the Agent Actually Maximizing?</li> <li><a href="/blog/2026/frozen-lake-monte-carlo-td-q-learning/">Crossing the Frozen Lake: Monte Carlo, TD(0) and Q-Learning</a></li> <li>When the Table Explodes: Function Approximation for Value Functions</li> <li>Eligibility Traces &amp; TD(λ): The Bias–Variance Dial</li> <li>The Deadly Triad: Moving Targets, Target Networks and DQN</li> <li><a href="/blog/2026/connect4-as-a-reinforcement-learning-problem/">Connect-4 as a Reinforcement Learning Problem: Bitboards, Afterstates and N-Tuple Networks</a></li> <li><strong><a href="/blog/2026/self-play-td-lambda-training-loop/">Self-Play That Learns: The TD(λ) Connect-4 Training Loop</a></strong></li> <li><a href="/blog/2026/near-perfect-connect4-in-five-minutes/">Near-Perfect Connect-4 after Five Minutes of Training: Reinforcement Learning from Scratch by Self-Play</a></li> </ol> <p>At the end of <a href="/blog/2026/connect4-as-a-reinforcement-learning-problem/">part 7</a>, we had an agent which can play Connect-4 but knows nothing about it. It looks at all positions it can reach with its next move, asks an n-tuple network for their values, and takes the best one. As long as the 26 million weights of the network are zero, the only thing it recognizes is a move which wins on the spot. This post adds the part which changes the weights. The agent plays against itself on 50,000 boards at the same time, and after each move it compares what it had expected with what happened afterwards.</p> <p>The complete training loop has about sixty lines of code, and each of them has a reason. I go through it in the order in which the information flows: how the result of a game finds its way back to the opening, what happens if one of the moves was a random one, how far a single gradient step moves the value of a position, and why there are two copies of the network. After that, we look at the logs of the ten training runs from <a href="/blog/2026/near-perfect-connect4-in-five-minutes/">part 9</a>, which contain a surprise about the loss. In the last part of the post, I train smaller agents on a laptop and leave out one component of the loop at a time.</p> <h2 id="notation">Notation</h2> <p>The notation is that of part 7. Yellow makes the first move, and all values are given from Yellow’s point of view, regardless of whose turn it is. A step is a single move by one of the players.</p> <table> <thead> <tr> <th>Symbol</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr> <td>\(S_t\)</td> <td>state</td> <td>Position on one of the boards at step \(t\); with the next move, it becomes \(S_{t+1}\)</td> </tr> <tr> <td>\(T\)</td> <td>integer</td> <td>Step at which the game on this board is over</td> </tr> <tr> <td>\(r(S_T)\)</td> <td>scalar</td> <td>Result of the game: \(+1\) if Yellow has won, \(-1\) if Red has won, \(0\) for a draw</td> </tr> <tr> <td>\(\theta,\ \theta^-\)</td> <td>vectors</td> <td>Weights of the trained network and of the target network</td> </tr> <tr> <td>\(V_\theta(s)\)</td> <td>function</td> <td>Value of position \(s\) according to the network with the weights \(\theta\), between \(-1\) and \(+1\)</td> </tr> <tr> <td>\(v_{t+j}\)</td> <td>scalar</td> <td>What is known \(j\) moves after step \(t\): the value of the position, or the result if the game is over</td> </tr> <tr> <td>\(\lambda\)</td> <td>scalar</td> <td>Decay of the weights in the \(\lambda\)-return, \(\lambda=0.7\)</td> </tr> <tr> <td>\(n\)</td> <td>integer</td> <td>Truncation parameter of the \(\lambda\)-return (<code class="language-plaintext highlighter-rouge">n_truncate</code> in the code), \(n=5\)</td> </tr> <tr> <td>\(w_j\)</td> <td>scalar</td> <td>Weight of \(v_{t+j}\) in the \(\lambda\)-return</td> </tr> <tr> <td>\(G_t^\lambda\)</td> <td>scalar</td> <td>Truncated \(\lambda\)-return, the target for the value of \(S_t\) (<code class="language-plaintext highlighter-rouge">G</code> in the code)</td> </tr> <tr> <td>\(\delta_t\)</td> <td>scalar</td> <td>TD error, the difference between the target and the current value of \(S_t\)</td> </tr> <tr> <td>\(\varepsilon\)</td> <td>probability</td> <td>Probability of a random move, \(\varepsilon=0.1\)</td> </tr> <tr> <td>\(B\)</td> <td>integer</td> <td>Number of boards which are played in parallel, \(B=50{,}000\) in the training runs of part 9</td> </tr> <tr> <td>\(\mathcal{B}\)</td> <td>set</td> <td>Positions which take part in a gradient step, about 90% of the \(B\) boards</td> </tr> <tr> <td>\(\alpha\)</td> <td>scalar</td> <td>Learning rate, \(3\cdot10^{-4}\) at the beginning</td> </tr> <tr> <td>\(\tau\)</td> <td>scalar</td> <td>Speed of the target network, \(\tau=0.15\)</td> </tr> </tbody> </table> <p><br></p> <h2 id="the-training-step-at-a-glance">The Training Step at a Glance</h2> <p>The following figure shows the components and what they exchange. In each step, the trained network chooses one move on every board. The positions pass through a small buffer, in which each of them waits until the next moves of its game are known. These moves determine the target, i.e. the value which the position should have had, and the gradient step changes the weights of the trained network in this direction. A second network, the target network, follows the trained one with some delay and provides the values from which the targets are computed.</p> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/2026-08-13-self-play-td-lambda-training-loop/training-loop-480.webp 480w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/training-loop-800.webp 800w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/training-loop-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/2026-08-13-self-play-td-lambda-training-loop/training-loop.png" class="img-fluid rounded z-depth-1 imgcenter" width="100%" height="auto" alt="Diagram of the training loop: boards, ring buffer, targets, gradient step, trained network and target network, connected by arrows." data-zoomable="" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption"> <b>Figure 1:</b> One training step. The upper row turns moves into targets, and the lower row turns targets into new weights. With the settings of part 9, a step consists of 50,000 moves and one update of the weights, and a training run of 25,000 steps. </figcaption> </figure> <p>There is no separate phase for collecting games and no large memory from which old positions are drawn again. Each position is used for exactly one update, shortly after it occurred, and is then forgotten.</p> <p><br></p> <h2 id="learning-from-a-single-move">Learning from a single Move</h2> <p>Suppose that the network gives the current position the value \(V_\theta(S_t)\). One move later, the position is \(S_{t+1}\), and there is new information. If the move has ended the game, we know the result. If not, the network can at least evaluate a position which is one move closer to the end. I write both cases as</p> \[\begin{equation} v_{t+j} = \begin{cases} r(S_T) &amp; \text{if the game ends at step } T \le t+j,\\ V_{\theta^-}(S_{t+j}) &amp; \text{otherwise}, \end{cases} \label{eq:v} \end{equation}\] <p>where \(\theta^-\) are the weights of the target network, which we can imagine as a slightly older copy of \(\theta\) for the moment. The simplest form of temporal difference learning <a class="citation" href="#Sutton88">(Sutton, 1988)</a>, known from <a href="/blog/2026/frozen-lake-monte-carlo-td-q-learning/">part 3</a> as TD(0), takes the value one move ahead as the target:</p> <p>\begin{equation} \delta_t = v_{t+1} - V_\theta(S_t). \label{eq:tderror} \end{equation}</p> <p>If the TD error \(\delta_t\) is positive, the game has developed better for Yellow than expected, and the value of \(S_t\) has to increase. Compared with the Frozen Lake, the equation has lost two parts. There is no discount, and there is no reward for an ordinary move. It may seem strange that the second player does not appear in it either, although \(S_t\) and \(S_{t+1}\) always belong to different players. The reason is that both values are given from Yellow’s point of view. If it is Red’s turn in \(S_t\) and Red makes its best move, the value should stay the same, because a good estimate already takes into account that Red will do so. In programs which store values from the perspective of the player to move, the sign has to change with each move, and this is a popular source of errors.</p> <p>In fact, a correct value function makes all TD errors of the best moves vanish. For the best moves, \(v_{t+1}\) is the maximum over all afterstates if Yellow is to move and the minimum if Red is, so \(\delta_t=0\) is nothing but the minimax recursion of part 7. Learning with equation \eqref{eq:tderror} means to look for a function which satisfies this recursion, guided by the positions which occur in actual games.</p> <h4 id="the-long-way-back-to-the-opening">The long Way back to the Opening</h4> <p>At the beginning of the training, all values are zero, and equation \eqref{eq:tderror} yields zero for nearly all positions. The only exceptions are the positions from which the game was decided with the very next move. Their values change first. The positions one move before them can learn something as soon as these values are different from zero, then the positions two moves before them, and so on. The question of which of the many earlier moves deserves the credit for a win is known as the <strong>credit assignment problem</strong>, and TD(0) answers it very slowly.</p> <p>This can be illustrated with a thought experiment. A table with one value per position, all of them zero at first, learns from a single game which lasts 30 moves and is won by Yellow. The same game is replayed again and again, and each time, all values move half of the way towards their targets. The left half of the next figure shows how the win spreads. With each replay, it advances by half a position on average, and the value of the empty board reaches 0.5 only after 59 replays. The right half shows the same experiment with the target which we actually use, and which needs 21 replays.</p> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/2026-08-13-self-play-td-lambda-training-loop/credit-assignment-480.webp 480w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/credit-assignment-800.webp 800w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/credit-assignment-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/2026-08-13-self-play-td-lambda-training-loop/credit-assignment.png" class="img-fluid rounded z-depth-1 imgcenter" width="100%" height="auto" alt="Two heat maps of the values of 30 positions over the number of replays; the win reaches the opening after 59 replays with one-step targets and after 21 with the lambda-return." data-zoomable="" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption"> <b>Figure 2:</b> A table of values learns from one game with 30 moves which is replayed over and over. Each row of the two images shows the values of all positions after a certain number of replays, from the empty board on the left to the last position before the win on the right. The orange line marks the first replay after which a position has reached a value of 0.5. The step size is 0.5 in both cases. </figcaption> </figure> <p>The experiment can be repeated in the following widget, with the replays one at a time or as an animation. The colour of each cell is the value of a position, and an orange bar below a cell marks a value of at least 0.5. The sliders change the step size, the length of the game and the settings λ and n of the target, which the next section explains.</p> <link rel="stylesheet" href="/assets/css/connect4-widgets.css"> <div class="c4bb c4td" data-c4-credit=""></div> <script src="/assets/js/connect4-td.js"></script> <script src="/assets/js/connect4-td-widgets.js"></script> <p><br></p> <h2 id="the-truncated-λ-return">The truncated λ-Return</h2> <p>Nothing forces us to look only one move ahead. Two or five moves later, we know even more about the position, and \(v_{t+2}\) or \(v_{t+5}\) could serve as the target just as well as \(v_{t+1}\). A distant target transports the result of the game back in larger leaps, but it also depends on more moves, and each of them might have been a mistake. Instead of choosing one distance, the <strong>truncated λ-return</strong> <a class="citation" href="#Cichosz95">(Cichosz, 1995)</a> takes a weighted average of all distances up to a limit:</p> <p>\begin{equation} G_t^\lambda = \sum_{j=1}^{n+1} w_j\,v_{t+j}, \qquad w_j = (1-\lambda)\,\lambda^{j-1} \ \text{ for } j\le n, \qquad w_{n+1} = \lambda^n . \label{eq:lambdareturn} \end{equation}</p> <p>Each additional move reduces the weight by the factor \(\lambda\), and the last value receives whatever is left, so that the weights add up to one. For \(\lambda=0\), we are back at TD(0). For \(\lambda=1\), the entire weight lies on the most distant value, which is the result of the game if it ends in time and an estimate of the network otherwise. With the settings \(\lambda=0.7\) and \(n=5\), the weights are</p> <table> <thead> <tr> <th>Moves ahead \(j\)</th> <th style="text-align: right">1</th> <th style="text-align: right">2</th> <th style="text-align: right">3</th> <th style="text-align: right">4</th> <th style="text-align: right">5</th> <th style="text-align: right">6</th> </tr> </thead> <tbody> <tr> <td>Weight \(w_j\)</td> <td style="text-align: right">0.300</td> <td style="text-align: right">0.210</td> <td style="text-align: right">0.147</td> <td style="text-align: right">0.103</td> <td style="text-align: right">0.072</td> <td style="text-align: right">0.168</td> </tr> </tbody> </table> <p>The target thus looks up to six moves ahead, i.e. one more than the parameter \(n\) suggests. On average, the distance is</p> <p>\begin{equation} \sum_{j=1}^{n+1} j\,w_j = \sum_{j=0}^{n}\lambda^j = \frac{1-\lambda^{n+1}}{1-\lambda} \approx 2.94 \label{eq:lookahead} \end{equation}</p> <p>moves, which explains the result of the thought experiment. Information travels back 2.94 times as fast as with one-step targets, and 59 replays divided by 2.94 are about 20.</p> <p>If the game ends after \(m\le n\) moves, all further values in equation \eqref{eq:lambdareturn} are equal to the result. Their weights add up to \(\lambda^{m-1}\), so the result of the game receives the complete rest of the weight. This is why positions close to the end learn mostly from what really happened, whereas positions in the opening learn from estimates only.</p> <p>The weights for other settings can be explored in the next widget. The third slider lets the game end within the window, so that the result of the game takes the place of the more distant values.</p> <div class="c4bb c4td" data-c4-lambda-weights="" data-lambda="0.7" data-n="5"></div> <p>The usual description of TD(λ) works in the opposite direction. It leaves an <strong>eligibility trace</strong> on each weight, which fades away with the factor \(\lambda\), and lets a TD error act on all weights according to their traces. This is how we trained our agents in 2014 <a class="citation" href="#Thill14">(Thill et al., 2014)</a>. The two views belong together, as part 5 explains, but they are equivalent only under conditions which are not met here, since the weights change after each move and the updates pass through an optimizer. With thousands of boards, the forward view is simply more convenient. A trace would have to be stored for each board <em>and</em> each weight it has touched, while the forward view needs a few numbers per board.</p> <h4 id="the-ring-buffer">The Ring Buffer</h4> <p>The price for looking ahead is a delay. The target of \(S_t\) is complete only after \(n+1=6\) moves have been played, and until then, the position has to be stored. For this purpose, the loop uses a ring buffer with six slots, each of which holds one step of all boards: the three integers which describe the position, its value \(V_{\theta^-}\), and whether the next move was random and whether it ended the game, and with which result. After each move, the oldest slot is evaluated and then overwritten. The sum in equation \eqref{eq:lambdareturn} does not have to be computed explicitly, because it can be folded up from the far end:</p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Bootstrap from current value or terminal reward
+</span><span class="n">G</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">where</span><span class="p">(</span><span class="n">done</span><span class="p">,</span> <span class="n">board</span><span class="p">.</span><span class="nf">reward</span><span class="p">().</span><span class="nf">float</span><span class="p">(),</span> <span class="nf">target_net</span><span class="p">(</span><span class="n">board</span><span class="p">).</span><span class="nf">float</span><span class="p">())</span>
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">n_truncate</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+    <span class="n">bk</span><span class="p">,</span> <span class="n">bk1</span> <span class="o">=</span> <span class="p">(</span><span class="n">oldest</span> <span class="o">+</span> <span class="n">k</span><span class="p">)</span> <span class="o">%</span> <span class="n">buf_size</span><span class="p">,</span> <span class="p">(</span><span class="n">oldest</span> <span class="o">+</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="n">buf_size</span>
+    <span class="n">G</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">where</span><span class="p">(</span>
+        <span class="n">buf_done</span><span class="p">[</span><span class="n">bk</span><span class="p">],</span> <span class="n">buf_reward</span><span class="p">[</span><span class="n">bk</span><span class="p">],</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">lam</span><span class="p">)</span> <span class="o">*</span> <span class="n">buf_V</span><span class="p">[</span><span class="n">bk1</span><span class="p">]</span> <span class="o">+</span> <span class="n">lam</span> <span class="o">*</span> <span class="n">G</span>
+    <span class="p">)</span>
+</code></pre></div></div> <p>The loop starts with the most distant value and walks back to the oldest position. In each iteration, <code class="language-plaintext highlighter-rouge">G</code> is the target of the position in slot <code class="language-plaintext highlighter-rouge">bk1</code>, and the last line turns it into the target of the position before it. The <code class="language-plaintext highlighter-rouge">where</code> takes care of the games which ended in between. When a board has finished its game, the next slot already contains the empty board of a new one, and the values of this new game must not leak into the targets of the old one. If the move in slot <code class="language-plaintext highlighter-rouge">bk</code> ended the game, everything which was accumulated so far is therefore replaced by the result. In this way, the six slots may contain the end of one game and the beginning of another, and no board ever has to wait.</p> <h4 id="an-example">An Example</h4> <p>The next figure shows the end of a game which the trained agent of part 9 played against itself with \(\varepsilon=0.1\). After ten moves, Yellow is to move, and the agent considers c the best move, with a value of 0.95 for the resulting position. The random generator decides otherwise, and Yellow plays e instead. The network believes that this throws away the advantage and gives the position a value of only 0.05. This is the value we want to update.</p> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/2026-08-13-self-play-td-lambda-training-loop/worked-example-480.webp 480w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/worked-example-800.webp 800w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/worked-example-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/2026-08-13-self-play-td-lambda-training-loop/worked-example.png" class="img-fluid rounded z-depth-1 imgcenter" width="100%" height="auto" alt="Six consecutive Connect-4 positions with their values; after a random move with value 0.05, the values rise to 0.87, 0.91 and 0.98, and Yellow wins." data-zoomable="" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption"> <b>Figure 3:</b> The last moves of a self-play game of the trained agent. The white dot marks the stone which was played last. Below each position, V is its value according to the network, and the weights are those with which the values enter the target of the framed position. Since the game ends four moves after it, the result has the weight 0.7³ = 0.343. </figcaption> </figure> <p>The following four moves are all greedy, and they tell a different story. Red’s most stubborn reply already has the value 0.87, and three moves later Yellow has four in a row. The target is</p> \[G^\lambda = 0.3\cdot0.874 + 0.21\cdot0.913 + 0.147\cdot0.979 + 0.343\cdot1 = 0.941,\] <p>and the TD error is \(0.941-0.051=0.890\). The solver agrees with the target, by the way. The move e wins as well, just two moves later than c, and the network had simply misjudged it. The example also shows what exploration is good for. The greedy agent would have played c each time and would never have found out that its opinion of e was wrong.</p> <p>The following widget computes the targets for all positions of this game and of seven further games which the same agent played against itself. It uses the same procedure as the training loop, and for \(\lambda=0.7\), \(n=5\) and the position after 11 moves of the first game, it arrives at the target of the figure. The upper part shows the values of all positions, and the bars in the lower part show with which weights they enter the target of the selected position. Positions in which a random move was made are not updated, for reasons which the next section explains, and the checkbox switches to a variant which we will meet at the end of the post.</p> <div class="c4bb c4td" data-c4-td-game="" data-games="/assets/data/2026-08-13-self-play-td-lambda-training-loop/selfplay-games.json"></div> <p><br></p> <h2 id="random-moves-and-their-consequences">Random Moves and their Consequences</h2> <p>In the example, the position <em>after</em> the random move was updated. The position <em>before</em> it requires more care, since its successor was not chosen because it was good, but by chance. Most of the time, a random move is a bad one, and a position does not become worse because somebody made a mistake in it. If Yellow has a winning position and throws the win away with a random move, then the value after the move is low, but the position before it still deserves a high value. The loop therefore skips the update of a position if the move which was made in it was random, with one exception:</p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">update_mask</span> <span class="o">=</span> <span class="n">buf_done</span><span class="p">[</span><span class="n">oldest</span><span class="p">]</span> <span class="o">|</span> <span class="o">~</span><span class="n">buf_random</span><span class="p">[</span><span class="n">oldest</span><span class="p">]</span>
+
+<span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="nf">mse_loss</span><span class="p">(</span><span class="n">V_pred</span><span class="p">[</span><span class="n">update_mask</span><span class="p">],</span> <span class="n">G</span><span class="p">[</span><span class="n">update_mask</span><span class="p">])</span>
+</code></pre></div></div> <p>If the random move ended the game, the position is used nevertheless. This looks like an arbitrary rule, but there is a good argument for it. A move can end the game in two ways. Either it completes four in a row, and then the greedy policy would have won immediately as well, because no estimate is better than a certain win. Or it fills the last cell of the board, and then there was no other move. In both cases, the random move did exactly what the greedy one would have achieved, and the result is a perfect target. Such transitions are rare but valuable, since the results are the only source of truth in the whole procedure. Altogether, about 90.2% of the boards take part in each update.</p> <p>The mask concerns only the move made in the position itself, however. The later moves in the window may be random as well, and their consequences do enter the target. The probability that at least one of the next five moves is random is \(1-0.9^5=41\%\), and if we add up the weights of all values which lie behind such a move, they amount to 17% of the target on average. (Both numbers ignore that the game might end earlier.) As a consequence, the network does not learn the value under perfect play of both sides, but something in between. A position in which a single careless move loses the game is rated a little worse for the player in danger than it should be, since such moves do occur.</p> <p>The alternative would be to end the target before the next random move, i.e. to use the value of the last position which was reached by greedy moves only. In the language of eligibility traces, this means to reset the traces after a random move. I compared both options for the agents of 2015 <a class="citation" href="#ThillMA15">(Thill, 2015)</a>. With resetting, they learned slightly faster, but without it, they were slightly stronger in the end (a success rate of 93.3% compared with 92.3% against a perfect-playing Minimax agent). Without resetting, on the other hand, the training broke down completely for \(\lambda\ge0.9\), probably because the consequences of random moves were then carried back too far. We will repeat this comparison for the present loop further below.</p> <p><br></p> <h2 id="the-gradient-step">The Gradient Step</h2> <p>We now have a target for each position and can treat the rest almost like an ordinary regression problem. The loss is the mean squared difference between values and targets,</p> <p>\begin{equation} L(\theta) = \frac{1}{|\mathcal{B}|}\sum_{b\in\mathcal{B}} \bigl(V_\theta(S_b) - G_b^\lambda\bigr)^2 , \label{eq:loss} \end{equation}</p> <p>and the targets are regarded as constants, even though they were computed by a network. In the n-tuple network, the value is the hyperbolic tangent of a sum of 400 weights. The derivative of the value with respect to one of these weights is therefore simply \(1-V_\theta(S_b)^2\), the same for all of them, and zero for all weights which the position does not address. (Some weights occur twice in the sum, because a pattern and its mirror image can lead to the same table entry. They count twice.) The gradient of a weight \(\theta_i\) is</p> <p>\begin{equation} \frac{\partial L}{\partial\theta_i} = \frac{2}{|\mathcal{B}|}\sum_{b\in\mathcal{B}} c_i(S_b)\,\bigl(V_\theta(S_b) - G_b^\lambda\bigr)\,\bigl(1-V_\theta(S_b)^2\bigr), \label{eq:gradient} \end{equation}</p> <p>where \(c_i(S_b)\in\{0,1,2\}\) counts how often the position uses the weight. A batch with 45,000 positions performs 18 million lookups, which concentrate on about 640,000 different weights, or 2.4% of the network. Each of them collects the opinions of 28 positions on average, and many of these disagree with each other.</p> <h4 id="the-size-of-an-update">The Size of an Update</h4> <p>The gradient determines the direction in which a value moves. With plain gradient descent, the distance would depend on the size of the TD error, on the size of the batch and on how many positions share a weight. The loop uses the optimizer Adam <a class="citation" href="#Kingma15">(Kingma &amp; Ba, 2015)</a> instead, which divides the (smoothed) gradient of each weight by its typical magnitude. Weights with small and with large gradients thus move at a similar speed, roughly \(\alpha\) per step as long as the gradients agree about the direction. For an n-tuple network, this is very useful, as some weights are used by thousands of positions in each batch and others only once in a while.</p> <p>It also gives the learning rate a concrete meaning. If all 400 weights of a position move by \(\alpha=3\cdot10^{-4}\) in the same direction, their sum changes by 0.12, which is a useful order of magnitude for what one step can achieve. For the position of the example, I performed such a step with a freshly initialized optimizer, whose first step has exactly this size. The sum of the weights was 0.051 and becomes 0.171, and the value increases from 0.05 to \(\tanh(0.171)=0.17\). Presenting only this position to the network again and again, it takes 17 steps until its value exceeds 0.9.</p> <p>Since the weights are shared, the update changes other positions as well. The mirror image of the position always receives the same value. The following table shows by how much the values of all positions of the game up to the updated one (after move 11) have changed, although the earlier ones did not take part in the update:</p> <table> <thead> <tr> <th>Position after move</th> <th style="text-align: right">1</th> <th style="text-align: right">2</th> <th style="text-align: right">3</th> <th style="text-align: right">4</th> <th style="text-align: right">5</th> <th style="text-align: right">6</th> <th style="text-align: right">7</th> <th style="text-align: right">8</th> <th style="text-align: right">9</th> <th style="text-align: right">10</th> <th style="text-align: right">11</th> </tr> </thead> <tbody> <tr> <td>Change of the value</td> <td style="text-align: right">+0.014</td> <td style="text-align: right">0</td> <td style="text-align: right">+0.009</td> <td style="text-align: right">0</td> <td style="text-align: right">+0.022</td> <td style="text-align: right">0</td> <td style="text-align: right">+0.019</td> <td style="text-align: right">0</td> <td style="text-align: right">+0.034</td> <td style="text-align: right">0</td> <td style="text-align: right">+0.118</td> </tr> </tbody> </table> <p>As we saw in part 7, the two players have separate tables, and an update of a position in which Red is to move cannot affect any position in which Yellow is to move. The positions with the same player to move, however, change by up to 0.03.</p> <h4 id="clipping-and-the-learning-rate">Clipping and the Learning Rate</h4> <p>Two further details complete the update. Before the optimizer sees the gradient, it is scaled down if its norm exceeds 0.1. As Adam normalizes the gradient anyway, scaling all gradients by the same factor would have no effect. What clipping does is to limit the influence of single steps whose gradient is much larger than usual. The logs of the ten runs of part 9 show that this happened in 99% of the (logged) steps at the beginning, up to step 1,000, but only in 36% of them after step 15,000. At least for the final strength, it hardly seems to matter. In the sweeps described in part 9, other thresholds and even no clipping at all led to agents of similar strength.</p> <p>The learning rate decreases exponentially towards \(10^{-6}\), but so slowly that it is still \(2.3\cdot10^{-4}\) after 25,000 steps. For the runs of part 9, it is almost a constant. (In the notebook, the decay factor is called <code class="language-plaintext highlighter-rouge">gamma</code>. It has nothing to do with a discount of rewards.)</p> <p><br></p> <h2 id="the-target-network">The Target Network</h2> <p>The values \(v_{t+j}\) in the targets do not come from the network which is being trained, but from a second one with the same structure. After each gradient step, its weights move a small step towards those of the trained network:</p> <p>\begin{equation} \theta^- \leftarrow (1-\tau)\,\theta^- + \tau\,\theta . \label{eq:polyak} \end{equation}</p> <p>The reason is the table in the previous section. An update of one position also changes the values of similar positions two, four or six moves away, and among them are the very positions from which its target was computed. The targets would follow each movement of the network immediately, including the wrong ones. The second network reacts with a delay and smooths out the fluctuations from step to step. Part 6 deals with this problem in more detail.</p> <p>According to equation \eqref{eq:polyak}, \(\theta^-\) is an average of all earlier versions of \(\theta\), in which the version of \(k\) steps ago has the weight \(\tau(1-\tau)^k\). The average age of these versions is \((1-\tau)/\tau\), which amounts to 5.7 steps for \(\tau=0.15\). This is a very short memory. In their work on continuous control with deep networks, Lillicrap et al. used the same kind of update with \(\tau=0.001\) <a class="citation" href="#Lillicrap16">(Lillicrap et al., 2016)</a>, which corresponds to an average age of 999 steps. Their batches consisted of at most 64 transitions, however, whereas a step of our loop averages over 45,000 positions from as many different games, so there is presumably much less noise to be smoothed out. Whether our loop needs the second network at all is one of the questions of the experiments below.</p> <p>The two networks thus have different tasks. The trained network chooses the moves, so that each improvement affects the games immediately, and the target network judges where these moves have led.</p> <p><br></p> <h2 id="the-complete-loop">The complete Loop</h2> <p>With these parts, the training step can be written down. The following code is taken from the <a href="https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/1_train_ntuple_net.ipynb" rel="external nofollow noopener" target="_blank">training notebook</a>, in which I have replaced the parts which we already know, the logging and unused options by comments:</p> <div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">n_steps</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">idx</span> <span class="o">=</span> <span class="n">step</span> <span class="o">%</span> <span class="n">buf_size</span>
+
+    <span class="c1"># ── 1. Store current state ─────────────────────────────────────────
+</span>    <span class="n">buf_all</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">board</span><span class="p">.</span><span class="n">all_tokens</span>
+    <span class="n">buf_active</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">board</span><span class="p">.</span><span class="n">active_tokens</span>
+    <span class="n">buf_moves</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">board</span><span class="p">.</span><span class="n">moves_left</span>
+    <span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="nf">no_grad</span><span class="p">():</span>
+        <span class="n">buf_V</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="nf">target_net</span><span class="p">(</span><span class="n">board</span><span class="p">).</span><span class="nf">float</span><span class="p">()</span>
+
+    <span class="c1"># ── 2. Select action — ε-greedy afterstate search ─────────────────
+</span>    <span class="n">randomize</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">rand</span><span class="p">((</span><span class="n">B</span><span class="p">,),</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">epsilon</span>
+    <span class="n">buf_random</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">randomize</span>
+    <span class="c1"># ... best_mv: greedy or random move, chosen with ntuple_net (part 7) ...
+</span>
+    <span class="c1"># ── 3. Play move, record done &amp; reward ────────────────────────────
+</span>    <span class="n">board</span><span class="p">.</span><span class="nf">play_masks</span><span class="p">(</span><span class="n">best_mv</span><span class="p">)</span>
+    <span class="n">done</span> <span class="o">=</span> <span class="n">board</span><span class="p">.</span><span class="nf">done</span><span class="p">()</span>
+    <span class="n">buf_done</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">done</span>
+    <span class="n">buf_reward</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">where</span><span class="p">(</span>
+        <span class="n">done</span><span class="p">,</span> <span class="n">board</span><span class="p">.</span><span class="nf">reward</span><span class="p">().</span><span class="nf">float</span><span class="p">(),</span> <span class="n">torch</span><span class="p">.</span><span class="nf">zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="c1"># ── 4. Compute truncated λ-return and gradient step ───────────────
+</span>    <span class="k">if</span> <span class="n">step</span> <span class="o">&gt;=</span> <span class="n">n_truncate</span><span class="p">:</span>
+        <span class="n">oldest</span> <span class="o">=</span> <span class="p">(</span><span class="n">step</span> <span class="o">-</span> <span class="n">n_truncate</span><span class="p">)</span> <span class="o">%</span> <span class="n">buf_size</span>
+        <span class="c1"># ... G: truncated λ-return, as above ...
+</span>
+        <span class="n">oldest_board</span> <span class="o">=</span> <span class="nc">BoardBatch</span><span class="p">(</span>
+            <span class="n">buf_all</span><span class="p">[</span><span class="n">oldest</span><span class="p">],</span> <span class="n">buf_active</span><span class="p">[</span><span class="n">oldest</span><span class="p">],</span> <span class="n">buf_moves</span><span class="p">[</span><span class="n">oldest</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">V_pred</span> <span class="o">=</span> <span class="nf">ntuple_net</span><span class="p">(</span><span class="n">oldest_board</span><span class="p">)</span>
+        <span class="n">update_mask</span> <span class="o">=</span> <span class="n">buf_done</span><span class="p">[</span><span class="n">oldest</span><span class="p">]</span> <span class="o">|</span> <span class="o">~</span><span class="n">buf_random</span><span class="p">[</span><span class="n">oldest</span><span class="p">]</span>
+
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="nf">mse_loss</span><span class="p">(</span><span class="n">V_pred</span><span class="p">[</span><span class="n">update_mask</span><span class="p">],</span> <span class="n">G</span><span class="p">[</span><span class="n">update_mask</span><span class="p">])</span>
+        <span class="n">opt</span><span class="p">.</span><span class="nf">zero_grad</span><span class="p">(</span><span class="n">set_to_none</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+        <span class="n">loss</span><span class="p">.</span><span class="nf">backward</span><span class="p">()</span>
+        <span class="c1"># ... clipping of the gradient to a norm of 0.1 ...
+</span>        <span class="n">opt</span><span class="p">.</span><span class="nf">step</span><span class="p">()</span>
+        <span class="n">scheduler</span><span class="p">.</span><span class="nf">step</span><span class="p">()</span>
+
+    <span class="c1"># ── 5. Polyak-update target network ───────────────────────────────
+</span>    <span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="nf">no_grad</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">p_t</span><span class="p">,</span> <span class="n">p_o</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">target_net</span><span class="p">.</span><span class="nf">parameters</span><span class="p">(),</span> <span class="n">ntuple_net</span><span class="p">.</span><span class="nf">parameters</span><span class="p">()):</span>
+            <span class="n">p_t</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="nf">mul_</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">tau</span><span class="p">).</span><span class="nf">add_</span><span class="p">(</span><span class="n">p_o</span><span class="p">.</span><span class="n">data</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="n">tau</span><span class="p">)</span>
+
+    <span class="c1"># ... 6. log metrics and evaluate the agent every 1,000 steps ...
+</span>
+    <span class="c1"># ── 7. Reset finished games ────────────────────────────────────────
+</span>    <span class="n">board</span><span class="p">.</span><span class="nf">reset</span><span class="p">(</span><span class="n">done</span><span class="p">)</span>
+</code></pre></div></div> <p>There is no loop over the boards anywhere. Within a step, Python iterates only over the seven columns when it constructs the afterstates and over the five stages of the folding. Everything else consists of operations on tensors with 50,000 entries per slot, and these stay on the GPU from the first step to the last.</p> <p>The order of the operations matters in two places. The value of the current position is stored before the move is played, since the move changes the board in place. The finished games are reset at the very end, because the reward and the bootstrap value in the fourth block still need the final positions. The first gradient step takes place in step 5 (counted from zero), when the oldest position in the buffer has seen the six moves which its target requires.</p> <p><br></p> <h2 id="the-training-seen-from-the-inside">The Training seen from the Inside</h2> <p>Part 9 shows how strong the agents become. The notebook also logs a number of internal quantities every 100 steps, and these are more instructive for understanding the loop. The next figure compares three of them for the ten runs of part 9.</p> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/2026-08-13-self-play-td-lambda-training-loop/training-log-480.webp 480w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/training-log-800.webp 800w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/training-log-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/2026-08-13-self-play-td-lambda-training-loop/training-log.png" class="img-fluid rounded z-depth-1 imgcenter" width="100%" height="auto" alt="Three curves over the training steps: the loss stays at about 0.04 from step 1,000 on, while the mean absolute value and the win rate keep rising." data-zoomable="" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption"> <b>Figure 4:</b> Loss, mean magnitude of the values and win rate against perfect play during the ten training runs of part 9 (thin lines: single runs, thick lines: their mean). The loss and the values were logged every 100 steps for the current batch, and the win rate was measured every 1,000 steps in 50 games with the agent moving first. The horizontal axes are logarithmic. </figcaption> </figure> <p>The loss behaves in a way which would be alarming in ordinary supervised learning. It decreases from 0.056 at step 100 to 0.038 at step 1,000, and from then on, the mean of the ten runs stays between 0.034 and 0.040. At step 25,000, it is still 0.038. During the same period, the win rate of the agents rises from 39% to 97%. If we had nothing but the loss to look at, there would be no reason to continue the training after these 1,000 steps, which take about 20 seconds on the GPU of part 9.</p> <p>There are two reasons for this behavior. The first one can be seen in the middle of the figure. The targets are computed from the network itself, and they change together with it. At the beginning, the network rates most positions close to zero, and it is easy to be consistent with oneself if one has no opinion. Later on, it commits itself. The mean magnitude of the values rises from 0.24 to 0.57, and larger values also allow larger errors. The loss measures how well the network agrees with its own predictions a few moves later, and not how well it plays.</p> <p>The second reason is the exploration. I let the released agent of part 9 play against itself on 5,000 boards without changing its weights, and computed the squared errors of 1.36 million updates. Their mean is 0.0380, the same as in the log of this agent’s training run. The errors are distributed very unevenly, however:</p> <table> <thead> <tr> <th>Moves within the window of the target</th> <th style="text-align: right">Share of the updates</th> <th style="text-align: right">Mean squared error</th> <th style="text-align: right">Share of the loss</th> </tr> </thead> <tbody> <tr> <td>only greedy moves</td> <td style="text-align: right">62%</td> <td style="text-align: right">0.0081</td> <td style="text-align: right">13%</td> </tr> <tr> <td>at least one later random move</td> <td style="text-align: right">38%</td> <td style="text-align: right">0.0870</td> <td style="text-align: right">87%</td> </tr> </tbody> </table> <p>Most of the loss comes from targets in which somebody made a random move after the position to be updated. No network can predict when this happens, and hence further training can remove only a small part of this error. What the network can still improve is mainly the much smaller error of the first row. A loss which no longer decreases is therefore not a sign that the agent has stopped learning, and the only reliable way to observe its progress is to let it play.</p> <p><br></p> <h2 id="training-on-a-laptop">Training on a Laptop</h2> <p>To find out how much each part of the loop contributes to the result, many training runs are necessary, but they may be much smaller than those of part 9. I carried them out on a laptop. Its processor, an Intel Core i7-3520M from 2012, has two cores, and there is no GPU. The code of the notebook is not made for such a machine. With only 1,000 boards, a single step takes 1.4 seconds. Half of this time is needed to choose the moves, because the network has to evaluate up to seven afterstates per board. Another quarter goes to the optimizer, the clipping and the target network. They process all 26 million weights in each step, regardless of the number of boards.</p> <p>Two properties of the game allow a much faster version:</p> <ol> <li>Only 2,150,326 of the weights belong to contents of the cells which can occur on a board, since there are no floating stones in Connect-4. <a href="/blog/2026/counting-realisable-ntuple-states/">Counting the Realisable States of an N-Tuple</a> explains how to count and number these entries. If we store only them, the optimizer has 12 times less work.</li> <li>The index of a table entry is a sum with one summand for each column of the board. A column has only 127 possible states, from empty to full, so that all summands can be computed in advance. Moreover, a move changes only one column. The indices of an afterstate are obtained from those of the current position by replacing a single summand.</li> </ol> <p>I implemented both ideas in a small C program, which computes the values and the gradients. The rest of the loop remained in PyTorch. The following table compares both versions on the laptop (the fastest of five measurements in each case):</p> <table> <thead> <tr> <th>Milliseconds for 1,000 boards</th> <th style="text-align: right">Code of the notebook</th> <th style="text-align: right">Compact tables</th> </tr> </thead> <tbody> <tr> <td>Choosing the moves</td> <td style="text-align: right">703</td> <td style="text-align: right">8.5</td> </tr> <tr> <td>Two evaluations by the target network</td> <td style="text-align: right">142</td> <td style="text-align: right">4.9</td> </tr> <tr> <td>Value and gradient of the oldest positions</td> <td style="text-align: right">178</td> <td style="text-align: right">6.2</td> </tr> <tr> <td>Clipping, Adam and target network</td> <td style="text-align: right">365</td> <td style="text-align: right">14.7</td> </tr> <tr> <td>Sum</td> <td style="text-align: right">1,388</td> <td style="text-align: right">34.1</td> </tr> </tbody> </table> <p><br></p> <p>It is easy to make a mistake in such a conversion, and a training loop with a small mistake often still learns something. I therefore executed the training function of the notebook without any changes for 400 steps with 250 boards, recorded its moves and replayed them in my version. Afterwards, 811,391 weights of the original network were different from zero, all of them among the 2.15 million which I store, and the weights of the two networks agreed up to a relative difference of \(1.3\cdot10^{-5}\), which can be attributed to rounding errors.</p> <p>For the experiments, I trained with 2,000 boards and 5,000 steps. These are 10 million moves, less than 1% of the 1.25 billion moves of a training run in part 9. All other settings are the same as there. A run takes about six minutes, including the tests of the agent every 100 steps.</p> <h4 id="how-the-knowledge-spreads">How the Knowledge spreads</h4> <p>The thought experiment at the beginning suggested that the knowledge about the outcome of a game moves from the end towards the opening, and that the λ-return accelerates this process. With the laptop runs, we can check whether this also happens in real training. For this purpose, the trained agent of part 9 played 4,000 games against itself, each of which started with eight random moves. During the training of the small agents, I showed them the positions of these games and counted how often the sign of the value names the later winner. An agent which knows nothing scores 50%.</p> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/2026-08-13-self-play-td-lambda-training-loop/winner-known-480.webp 480w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/winner-known-800.webp 800w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/winner-known-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/2026-08-13-self-play-td-lambda-training-loop/winner-known.png" class="img-fluid rounded z-depth-1 imgcenter" width="100%" height="auto" alt="Share of games in which the value names the later winner, over the number of moves before the end; with the lambda-return, the curves rise faster and earlier positions follow sooner than with one-step targets." data-zoomable="" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption"> <b>Figure 5:</b> Share of the test games in which the sign of the value names the later winner, depending on the number of moves until the end of the game (mean of five runs). Games won by Yellow and by Red have the same weight, and each point is the mean of two consecutive positions, so that a network which only knows whose turn it is also scores 50%. The dashed line belongs to the agent which played the games. </figcaption> </figure> <p>With one-step targets, the network has learned something about the last moves after 500 steps. One or two moves before the end, it names the winner in 70% of the games, but eleven or more moves before the end, in only 56%. With the λ-return, the corresponding values are 75% and 60 to 62%. After 1,000 steps, the advantage in the earliest positions has grown further (64% compared with 58%). The knowledge does not advance as a sharp front as in the thought experiment, since the games differ from each other, have different lengths and share their weights. Nevertheless, the order is the same: the end of the game comes first, and the one-step targets take longer to reach the beginning. After 5,000 steps, the difference has become smaller but is still there.</p> <h4 id="one-component-at-a-time">One Component at a Time</h4> <p>In the remaining experiments, I changed one part of the loop at a time:</p> <ul> <li> <strong>One-step targets:</strong> \(\lambda=0\), i.e. TD(0).</li> <li> <strong>No target network:</strong> \(\tau=1\), so that the values in the targets come from the trained network itself.</li> <li> <strong>Update after random moves:</strong> All positions are updated, including those in which a random move was made.</li> <li> <strong>Targets end at random moves:</strong> The target uses only values up to the next random move, as if the eligibility traces were reset.</li> <li> <strong>No random moves:</strong> \(\varepsilon=0\).</li> </ul> <p>I measured the strength of the agents in two ways. The first one uses 12,301 positions with eight or nine stones in which not all moves lead to the same result, and counts how often the agent chooses a move which preserves the best possible result according to the solver BitBully. Random moves achieve 35% in this test, and the trained agent of part 9 achieves 88%. The second one is the test of part 9: the final agents make the first move in 200 games against BitBully, which plays perfectly and chooses at random among equally good moves.</p> <figure> <picture> <source class="responsive-img-srcset" srcset="/assets/img/2026-08-13-self-play-td-lambda-training-loop/variants-480.webp 480w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/variants-800.webp 800w,/assets/img/2026-08-13-self-play-td-lambda-training-loop/variants-1400.webp 1400w," type="image/webp" sizes="95vw"></source> <img src="/assets/img/2026-08-13-self-play-td-lambda-training-loop/variants.png" class="img-fluid rounded z-depth-1 imgcenter" width="100%" height="auto" alt="Dot plot of six training variants: without random moves all measures are far worse, one-step targets are somewhat worse, and the other variants are close to the recipe." data-zoomable="" loading="lazy" onerror="this.onerror=null; document.querySelectorAll('.responsive-img-srcset').forEach(function (n) { n.remove(); });"> </picture> <figcaption class="caption"> <b>Figure 6:</b> Six variants of the training loop with 2,000 boards and 5,000 steps. Each dot is one training run, and the vertical bars are the means (ten runs per variant, five for the one-step targets and for the runs without random moves). The share of correct moves is averaged over the last five tests up to the given step, which take place every 100 steps. The right part shows the share of wins of the final agents in 200 games against perfect play. </figcaption> </figure> <p>The <strong>random moves</strong> are by far the most important component. Without them, the agents choose a correct move in only 51% of the positions after 5,000 steps, which is even less than after 1,000 steps, and none of them wins a single game. The reason becomes visible when we look at the games from which they learn. After the training, I let each of these agents play 2,000 games against itself. Three of the five agents play only two different games, and the other two play 29 and 48, which differ only because ties between almost equal values are broken at random. For each agent, all 2,000 games have the same winner. The agents of the recipe, whose moves are random with a probability of 10%, play between 1,480 and 1,702 different games, and both sides win. Without exploration, the agent only becomes more and more certain about the few games it knows. One of these runs even ended with a loss of \(10^{-6}\), although its agent finds the right move in only 54% of the positions.</p> <p>The <strong>λ-return</strong> roughly doubles the speed of learning. With the recipe, the agents reach 65, 70 and 75% correct moves after 600, 1,000 and 2,000 steps, and with one-step targets after 1,100, 2,100 and 4,300 steps. The factor is smaller than the 2.94 of the thought experiment, but the direction is the same. At the end, the agents with one-step targets are still 4.3 percentage points behind, and they win 5% of the games against perfect play instead of 40%.</p> <p>The <strong>target network</strong> makes no measurable difference in these experiments. The agents without it learn equally fast and end up with 80.2% correct moves, compared with 79.8% for the recipe (the 95% confidence interval of the difference ranges from −0.4 to +1.2 percentage points). This is in line with part 9, where values of \(\tau\) between 0.05 and 0.25 led to agents of similar strength. A possible explanation lies in the structure of the n-tuple network. An update affects only those positions which share weights with the updated one, and due to the separate tables of the two players, the values one, three or five moves ahead do not change at all. The feedback of a network on its own targets is therefore probably much weaker than in a deep network.</p> <p>The three ways of <strong>treating random moves</strong> are close together as well, but their order is the one we would expect. The share of correct moves is 79.1% if all positions are updated, 79.8% with the rule of the recipe, and 80.4% if the targets also end at the next random move. Only the difference between the first and the last variant can be distinguished from chance (1.3 percentage points, with a confidence interval from 0.5 to 2.1). The agents whose targets end at random moves also have the highest win rate against perfect play, 54% compared with 40% for the recipe. With ten runs each, however, this difference is still uncertain (confidence interval from −2 to +32). For the agents of 2015, resetting the traces led to faster learning and to slightly weaker agents. Here, the speed is the same, and the final agents are at least not weaker. It would be worthwhile to repeat the comparison with full training runs.</p> <p>The results of the games against perfect play should be interpreted with caution, since they scatter widely. The agents of the recipe win between 0 and 66.5% of their games. They always make the same move in the same position, and a single mistake in the opening can cost all 200 games. Of the 40 agents of the four best variants, five do not win any game, and three of these already begin with the wrong column. Choosing the right move in 80% of the test positions is not enough against an opponent who punishes each mistake. The share of correct moves is the more reliable measure for comparing the variants. For the same reason, I trained ten agents for each of these four variants, after the first five had not been sufficient to tell them apart.</p> <p><br></p> <h2 id="summary-and-outlook">Summary and Outlook</h2> <p>We have gone through all parts of a loop which turns an n-tuple network without any knowledge into a strong Connect-4 player. The truncated λ-return combines what is known one to six moves later into a single target, and a small ring buffer is sufficient to compute it for thousands of boards at the same time. Positions which were left by a random move are not updated, unless this move ended the game. Adam gives the changes of all weights a similar size, no matter how often a weight is used, and a second network provides the values for the targets. The loss says little about the progress, since most of it is caused by random moves which nobody can predict.</p> <p>Not all of these components are equally important. In the experiments with small batches, the training failed without random moves and took about twice as long without the λ-return. The treatment of random moves made only a small difference and the target network none which I could measure, although there are good arguments for both.</p> <p>Some limitations should be kept in mind. The experiments on the laptop played less than 1% of the moves of a full training run, with a learning rate and an \(\varepsilon\) which I had chosen for much larger batches. Components which make no difference here may still matter in longer runs, and I have not repeated the comparison on the GPU. The results also apply to n-tuple networks only. In a deep network, each update affects all positions, and I would not conclude from these experiments that such a network can be trained without a target network. Finally, the values which the loop learns are those of an agent which makes a random move from time to time, and not exactly the values of perfect play.</p> <p><a href="/blog/2026/near-perfect-connect4-in-five-minutes/">Part 9</a> shows what becomes of the loop with the full number of boards and steps. It evaluates the agents against perfect play and against weaker opponents, and the trained agent can be challenged directly in the browser.</p> <p><br></p> <h2 id="source-code">Source Code</h2> <ul> <li> <strong>Training loop</strong> — <a href="https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/1_train_ntuple_net.ipynb" rel="external nofollow noopener" target="_blank"><code class="language-plaintext highlighter-rouge">lab2/1_train_ntuple_net.ipynb</code></a> in the repository <a href="https://github.com/MarkusThill/techdays26" rel="external nofollow noopener" target="_blank">techdays26</a>, the notebook with which the agents of part 9 were trained</li> <li> <strong>Interactive notebook</strong> — <a href="https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/0_problem_illustration.ipynb" rel="external nofollow noopener" target="_blank"><code class="language-plaintext highlighter-rouge">lab2/0_problem_illustration.ipynb</code></a>, with widgets for the credit assignment, the weights of the λ-return and the targets of single positions, which the widgets of this post recreate in JavaScript</li> <li> <strong>Fast version for the CPU, experiments and figures of this post</strong> — <code class="language-plaintext highlighter-rouge">ntuple_kernel.c</code>, <code class="language-plaintext highlighter-rouge">connect4_training.py</code>, <code class="language-plaintext highlighter-rouge">check_connect4_training.py</code>, <code class="language-plaintext highlighter-rouge">connect4_training_experiments.py</code> and <code class="language-plaintext highlighter-rouge">make_connect4_training_figures.py</code> in <code class="language-plaintext highlighter-rouge">tools/connect4_rl/</code> in the <a href="https://github.com/MarkusThill/MarkusThill.github.io/tree/master/tools/connect4_rl" rel="external nofollow noopener" target="_blank">source of this blog</a> </li> <li> <strong>Widgets of this post</strong> — <code class="language-plaintext highlighter-rouge">connect4-td.js</code> (weights, replays and targets) and <code class="language-plaintext highlighter-rouge">connect4-td-widgets.js</code> in <a href="https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/js" rel="external nofollow noopener" target="_blank"><code class="language-plaintext highlighter-rouge">assets/js/</code></a>; <code class="language-plaintext highlighter-rouge">export_td_widget_data.py</code> and <code class="language-plaintext highlighter-rouge">check_td_widgets.mjs</code> in <code class="language-plaintext highlighter-rouge">tools/connect4_rl/</code> compare the targets with those of the training loop</li> <li> <strong>Results of the laptop experiments</strong> — <a href="https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/data/2026-08-13-self-play-td-lambda-training-loop" rel="external nofollow noopener" target="_blank"><code class="language-plaintext highlighter-rouge">assets/data/2026-08-13-self-play-td-lambda-training-loop/</code></a>, with a description of all columns</li> <li> <strong>Logs of the ten runs of part 9</strong> — <a href="https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/data/2026-08-27-near-perfect-connect4-in-five-minutes" rel="external nofollow noopener" target="_blank"><code class="language-plaintext highlighter-rouge">assets/data/2026-08-27-near-perfect-connect4-in-five-minutes/</code></a> </li> <li> <strong>BitBully</strong> — <a href="https://github.com/MarkusThill/BitBully" rel="external nofollow noopener" target="_blank">GitHub</a> · <a href="https://pypi.org/project/bitbully/" rel="external nofollow noopener" target="_blank">PyPI</a> </li> </ul> <p><br></p> <h2 id="appendix-settings-of-the-laptop-experiments">Appendix: Settings of the Laptop Experiments</h2> <table> <thead> <tr> <th>Hardware and software</th> <th> </th> </tr> </thead> <tbody> <tr> <td>Processor</td> <td>Intel Core i7-3520M (2 cores, 2.9 GHz), 2 threads, no GPU</td> </tr> <tr> <td>Python, PyTorch</td> <td>3.12, 2.15.0 (CPU version)</td> </tr> <tr> <td>BitBully</td> <td>0.0.79, with the 12-ply opening book with distances</td> </tr> <tr> <td>techdays26</td> <td>commit <a href="https://github.com/MarkusThill/techdays26/tree/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49" rel="external nofollow noopener" target="_blank"><code class="language-plaintext highlighter-rouge">c18a0b5</code></a> </td> </tr> </tbody> </table> <p><br></p> <p>The settings of the training, with the names of the variables in the notebook, are the following. Apart from the first two rows, they are those of part 9.</p> <table> <thead> <tr> <th>Variable</th> <th>Value</th> <th>Meaning</th> </tr> </thead> <tbody> <tr> <td><code class="language-plaintext highlighter-rouge">B</code></td> <td>2,000</td> <td>Boards played in parallel (part 9: 50,000)</td> </tr> <tr> <td><code class="language-plaintext highlighter-rouge">n_steps</code></td> <td>5,000</td> <td>Training steps (part 9: 25,000)</td> </tr> <tr> <td><code class="language-plaintext highlighter-rouge">epsilon</code></td> <td>0.1</td> <td>Probability of a random move</td> </tr> <tr> <td> <code class="language-plaintext highlighter-rouge">lam</code>, <code class="language-plaintext highlighter-rouge">n_truncate</code> </td> <td>0.7, 5</td> <td>Truncated λ-return</td> </tr> <tr> <td><code class="language-plaintext highlighter-rouge">tau</code></td> <td>0.15</td> <td>Speed of the target network</td> </tr> <tr> <td> <code class="language-plaintext highlighter-rouge">lr_initial</code>, <code class="language-plaintext highlighter-rouge">lr_final</code>, <code class="language-plaintext highlighter-rouge">gamma</code> </td> <td>\(3\cdot10^{-4}\), \(10^{-6}\), 0.99999</td> <td>Learning rate and its decay; \(2.9\cdot10^{-4}\) after 5,000 steps</td> </tr> <tr> <td>Adam</td> <td>(0.9, 0.999), \(10^{-8}\)</td> <td>\((\beta_1,\beta_2)\) and the constant in the denominator, default values</td> </tr> <tr> <td><code class="language-plaintext highlighter-rouge">gradient_clip_max_norm</code></td> <td>0.1</td> <td>Clipping of the gradient</td> </tr> <tr> <td>Seeds</td> <td>0 to 9, or 0 to 4</td> <td>Ten runs per variant, five for one-step targets and for the runs without random moves</td> </tr> </tbody> </table> <p><br></p> <p>The variants change a single setting: \(\lambda=0\) (<code class="language-plaintext highlighter-rouge">lam</code>), \(\tau=1\) (<code class="language-plaintext highlighter-rouge">tau</code>), \(\varepsilon=0\) (<code class="language-plaintext highlighter-rouge">epsilon</code>), or the treatment of random moves. If the targets end at random moves and the move made in \(S_{t+j}\) was a random one which did not end the game, then \(v_{t+j}\) also receives the weight of all later values.</p> <p>The test positions are random samples of all unfinished positions with eight and nine stones, 10,000 for each number of stones. In 6,292 and 6,009 of them, respectively, the legal moves do not all lead to the same result with perfect play, and only these were used. Yellow is to move in the first set and Red in the second, and the share of correct moves is the mean of both.</p> <p>In the games against perfect play, the agent follows the same rules as in part 9. It makes the move with the best value, wins immediately if it can, and avoids moves after which the opponent could win immediately. The values are cut off after two decimals, and among equal ones, the agent prefers the column which is closest to the center. BitBully searches without a depth limit and chooses at random among the moves with the best score, which takes the number of moves until the end of the game into account. There was no time limit.</p> <p><br></p> <h2 id="references">References</h2> <div class="publications"> <ol class="bibliography"> <li> <div class="row"> <div class="col col-sm-2 abbr"> </div> <div id="Sutton88" class="col-sm-8"> <div class="title">Learning to Predict by the Methods of Temporal Differences.</div> <div class="author"> Richard S. Sutton </div> <div class="periodical"> <em>Machine Learning</em>, 1988 </div> <div class="periodical"> </div> <div class="links"> </div> </div> </div> </li> <li> <div class="row"> <div class="col col-sm-2 abbr"> </div> <div id="Cichosz95" class="col-sm-8"> <div class="title">Truncating Temporal Differences: On the Efficient Implementation of TD(λ) for Reinforcement Learning</div> <div class="author"> Paweł Cichosz </div> <div class="periodical"> <em>Journal of Artificial Intelligence Research</em>, 1995 </div> <div class="periodical"> </div> <div class="links"> </div> </div> </div> </li> <li> <div class="row"> <div class="col col-sm-2 abbr"> </div> <div id="Thill14" class="col-sm-8"> <div class="title">Temporal Difference Learning with Eligibility Traces for the Game Connect Four</div> <div class="author"> Markus Thill, Samineh Bagheri, Patrick Koch, and <span class="more-authors" title="click to view 1 more author" onclick=" var element=this; element.setAttribute('title', ''); var more_authors_text=element.textContent == '1 more author' ? 'Wolfgang Konen' : '1 more author'; var cursorPosition=0; var textAdder=setInterval(function(){ element.innerHTML = more_authors_text.substring(0, cursorPosition + 1); if (++cursorPosition == more_authors_text.length){ clearInterval(textAdder); } }, '10'); ">1 more author</span> </div> <div class="periodical"> <em>In Proceedings of the 2014 IEEE International Conference on Computational Intelligence and Games (CIG)</em>, 2014 </div> <div class="periodical"> </div> <div class="links"> </div> </div> </div> </li> <li> <div class="row"> <div class="col col-sm-2 abbr"> </div> <div id="ThillMA15" class="col-sm-8"> <div class="title">Temporal Difference Learning Methods with Automatic Step-Size Adaption for Strategic Board Games: Connect-4 and Dots-and-Boxes</div> <div class="author"> Markus Thill </div> <div class="periodical"> Jun 2015 </div> <div class="periodical"> </div> <div class="links"> </div> </div> </div> </li> <li> <div class="row"> <div class="col col-sm-2 abbr"> </div> <div id="Kingma15" class="col-sm-8"> <div class="title">Adam: A Method for Stochastic Optimization</div> <div class="author"> Diederik P. Kingma and Jimmy Ba </div> <div class="periodical"> <em>In 3rd International Conference on Learning Representations (ICLR)</em>, 2015 </div> <div class="periodical"> </div> <div class="links"> </div> </div> </div> </li> <li> <div class="row"> <div class="col col-sm-2 abbr"> </div> <div id="Lillicrap16" class="col-sm-8"> <div class="title">Continuous Control with Deep Reinforcement Learning</div> <div class="author"> Timothy P. Lillicrap, Jonathan J. Hunt, Alexander Pritzel, and <span class="more-authors" title="click to view 5 more authors" onclick=" var element=this; element.setAttribute('title', ''); var more_authors_text=element.textContent == '5 more authors' ? 'Nicolas Heess, Tom Erez, Yuval Tassa, David Silver, Daan Wierstra' : '5 more authors'; var cursorPosition=0; var textAdder=setInterval(function(){ element.innerHTML = more_authors_text.substring(0, cursorPosition + 1); if (++cursorPosition == more_authors_text.length){ clearInterval(textAdder); } }, '10'); ">5 more authors</span> </div> <div class="periodical"> <em>In 4th International Conference on Learning Representations (ICLR)</em>, 2016 </div> <div class="periodical"> </div> <div class="links"> </div> </div> </div> </li> </ol> </div> <p><strong>Related post:</strong> <a href="/blog/2026/counting-realisable-ntuple-states/">Counting the Realisable States of an N-Tuple</a>.</p> </div> </article> <br> <hr> <br> <h2 class="text-3xl font-semibold mb-4 mt-12">Enjoy Reading This Article?</h2> <p class="mb-2">Here are some more articles you might like to read next:</p> <ul class="list-disc pl-7 my-3 space-y-2 marker:text-[var(--global-theme-color)]"> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="https://blog.google/technology/ai/google-gemini-update-flash-ai-assistant-io-2024/" target="_blank" rel="noopener noreferrer">Google Gemini updates: Flash 1.5, Gemma 2 and Project Astra</a> <svg width="1rem" height="1rem" viewbox="0 0 30 30" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"> <path d="M17 13.5v6H5v-12h6m3-3h6v6m0-6-9 9" class="icon_svg-stroke" stroke="#999" stroke-width="1.5" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round"></path> </svg> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="https://medium.com/@al-folio/displaying-external-posts-on-your-al-folio-blog-b60a1d241a0a?source=rss-17feae71c3c4------2" target="_blank" rel="noopener noreferrer">Displaying External Posts on Your al-folio Blog</a> <svg width="1rem" height="1rem" viewbox="0 0 30 30" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"> <path d="M17 13.5v6H5v-12h6m3-3h6v6m0-6-9 9" class="icon_svg-stroke" stroke="#999" stroke-width="1.5" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round"></path> </svg> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2026/pe-197p100-coin-machine/">Short Notes: The Coin Machine</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2026/linear-classifier-from-decision-boundary-points/">Constructing a Linear Classifier from Known Decision-Boundary Points</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2026/derivation-of-a-weighted-recursive-least-squares-estimator/">Derivation of a Weighted Recursive Linear Least Squares Estimator</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2026/pe-165p100-binary-circles-and-de-bruijn-sequences/">Binary Circles, Hamiltonian Cycles and de Bruijn Sequences</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2026/the-weighted-least-squares-algorithm/">The Weighted Linear Least Squares Algorithm</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2026/near-perfect-connect4-in-five-minutes/">Near-Perfect Connect-4 after Five Minutes of Training: Reinforcement Learning from Scratch by Self-Play</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2026/counting-realisable-ntuple-states/">Counting the Realisable States of an N-Tuple</a> </li> <li class="leading-relaxed"> <a class="underline decoration-1 hover:text-[var(--global-hover-color)]" href="/blog/2026/connect4-as-a-reinforcement-learning-problem/">Connect-4 as a Reinforcement Learning Problem: Bitboards, Afterstates and N-Tuple Networks</a> </li> </ul> <div id="giscus_thread" style="max-width: 1000px; margin: 0 auto;"> <br> <script>
+    (function setupGiscus() {
+      function determineGiscusTheme() {
+        var theme = localStorage.getItem("theme") || document.documentElement.getAttribute("data-theme") || "system";
+if (theme === "dark") return "dark";
+if (theme === "light") return "light";
+var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+return prefersDark ? "dark" : "light";
+
+      }
+
+      var giscusTheme = determineGiscusTheme();
+      var attrs = {
+        src: "https://giscus.app/client.js",
+        "data-repo": "MarkusThill/MarkusThill.github.io",
+        "data-repo-id": "R_kgDOLnMaxQ",
+        "data-category": "General",
+        "data-category-id": "DIC_kwDOLnMaxc4CeUxG",
+        "data-mapping": "title",
+        "data-strict": "1",
+        "data-reactions-enabled": "1",
+        "data-emit-metadata": "0",
+        "data-input-position": "bottom",
+        "data-theme": giscusTheme,
+        "data-lang": "en",
+        crossorigin: "anonymous",
+        async: true
+      };
+
+      var giscusScript = document.createElement("script");
+      Object.entries(attrs).forEach(function(entry) { giscusScript.setAttribute(entry[0], entry[1]); });
+      var host = document.getElementById("giscus_thread");
+      if (host) host.appendChild(giscusScript);
+    })();
+  </script> <noscript> Please enable JavaScript to view the <a href="http://giscus.app/?ref_noscript" rel="external nofollow noopener" target="_blank">comments powered by giscus.</a> </noscript> </div> </div> </div> <footer class="fixed-bottom" role="contentinfo"> <div class="container mt-0"> © Copyright 2026 Markus Thill. Powered by <a href="https://jekyllrb.com/" target="_blank" rel="external nofollow noopener">Jekyll</a> with <a href="https://github.com/alshedivat/al-folio" rel="external nofollow noopener" target="_blank">al-folio</a> theme. Hosted by <a href="https://pages.github.com/" target="_blank" rel="external nofollow noopener">GitHub Pages</a>. Photos from <a href="https://unsplash.com" target="_blank" rel="external nofollow noopener">Unsplash</a> and from <a href="https://www.freepik.com/" rel="external nofollow noopener" target="_blank">Freepik</a>. Last updated: December 09, 2026. </div> </footer> <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script> <script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script> <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script> <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script> <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script> <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script> <script src="/assets/al_math/js/mathjax-setup.js"></script> <script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script> <script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script> <script defer src="/assets/js/common.js?v=c938e61a06fc1f4229e56a041da8f266"></script> <script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script> <script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script> <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script> <script async src="https://badge.dimensions.ai/badge.js"></script> <script async src="https://www.googletagmanager.com/gtag/js?id=G-RPFK8PMRXH"></script> <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() {
+    window.dataLayer.push(arguments);
+  }
+  gtag("js", new Date());
+  gtag("config", "G-RPFK8PMRXH");
+</script> <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script> <script defer src="/assets/al_img_tools/js/zoom.js"></script> <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script> <script src="/assets/js/tabs.js?v=6c399c7e9ab4c6ef34b5f0592d46a93d"></script> <script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script> <ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys> <script src="/assets/al_search/js/search-setup.js"></script> <script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-",
+    title: "",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-about",
+          title: "about",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/about";
+          },
+        },{id: "nav-blog",
+          title: "blog",
+          description: "",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/index.html";
+          },
+        },{id: "nav-publications",
+          title: "publications",
+          description: "publications by categories in reversed chronological order. generated by jekyll-scholar.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-projects",
+          title: "projects",
+          description: "A growing collection of some of my small fun projects.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/projects/";
+          },
+        },{id: "dropdown-bitbully",
+              title: "BitBully",
+              description: "",
+              section: "Dropdown",
+              handler: () => {
+                window.location.href = "https://markusthill.github.io/BitBully/";
+              },
+            },{id: "dropdown-bitbully-databases",
+              title: "BitBully Databases",
+              description: "",
+              section: "Dropdown",
+              handler: () => {
+                window.location.href = "https://markusthill.github.io/bitbully-databases/";
+              },
+            },{id: "dropdown-tcn-ae",
+              title: "TCN-AE",
+              description: "",
+              section: "Dropdown",
+              handler: () => {
+                window.location.href = "https://markusthill.github.io/tcn-ae/";
+              },
+            },{id: "post-short-notes-the-coin-machine",
+        
+          title: "Short Notes: The Coin Machine",
+        
+        description: "A machine pays out every whole amount below a limit, always handing out the largest coin that still fits. I count all the coins for a limit of one quadrillion, starting with a solution that counts binary patterns digit by digit and then simplifying it in two steps until a single short loop remains.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/pe-197p100-coin-machine/";
+          
+        },
+      },{id: "post-constructing-a-linear-classifier-from-known-decision-boundary-points",
+        
+          title: "Constructing a Linear Classifier from Known Decision-Boundary Points",
+        
+        description: "Construct a hyperplane from known decision-boundary points, use signed distances for classification, and extend the method to noisy boundary estimates with orthogonal least squares.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/linear-classifier-from-decision-boundary-points/";
+          
+        },
+      },{id: "post-derivation-of-a-weighted-recursive-linear-least-squares-estimator",
+        
+          title: "Derivation of a Weighted Recursive Linear Least Squares Estimator",
+        
+        description: "Deriving a weighted recursive least squares estimator for batches of observations, with exponential forgetting and multiple outputs, together with its single-observation special case.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/derivation-of-a-weighted-recursive-least-squares-estimator/";
+          
+        },
+      },{id: "post-binary-circles-hamiltonian-cycles-and-de-bruijn-sequences",
+        
+          title: "Binary Circles, Hamiltonian Cycles and de Bruijn Sequences",
+        
+        description: "A small combinatorial puzzle about circular binary words whose windows are all distinct turns out to be a question about Hamiltonian cycles in de Bruijn graphs. I count the arrangements, sum their numeric encodings up to a word length of 64 bits, and end with the multiplication trick that uses such a word to locate a set bit.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/pe-165p100-binary-circles-and-de-bruijn-sequences/";
+          
+        },
+      },{id: "post-the-weighted-linear-least-squares-algorithm",
+        
+          title: "The Weighted Linear Least Squares Algorithm",
+        
+        description: "In this blog post, we are going to take a look at the so-called weighted linear least squares estimator, which is very similar to the ordinary linear least squares estimator, but with one slight modification: while the ordinary estimator assumes that the errors of all data points have the same variance (which is typically referred to as homoscedasticity) and therefore assigns the same weight to the errors in the objective function, the weighted counterpart allows us to weight every single error individually. This is especially interesting in cases where we are working in a heteroscedastic setting, that is, when the variability in the errors cannot be assumed to be the same.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/the-weighted-least-squares-algorithm/";
+          
+        },
+      },{id: "post-near-perfect-connect-4-after-five-minutes-of-training-amp-58-reinforcement-learning-from-scratch-by-self-play",
+        
+          title: "Near-Perfect Connect-4 after Five Minutes of Training&amp;#58; Reinforcement Learning from Scratch by Self-Play...",
+        
+        description: "An n-tuple network learns Connect-4 from scratch by self-play on a single GPU and, after about five minutes of training, wins almost every game it starts against a perfect solver. Learning curves, results from both sides of the board, and how the training time was measured.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/near-perfect-connect4-in-five-minutes/";
+          
+        },
+      },{id: "post-self-play-that-learns-amp-58-the-td-λ-connect-4-training-loop",
+        
+          title: "Self-Play That Learns&amp;#58; The TD(λ) Connect-4 Training Loop",
+        
+        description: "How an n-tuple network learns Connect-4 from its own games: the truncated λ-return, the treatment of random moves, one gradient step worked out by hand, the target network and the complete training loop, with a look at the logs of the real runs and experiments which leave out one part at a time.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/self-play-td-lambda-training-loop/";
+          
+        },
+      },{id: "post-counting-the-realisable-states-of-an-n-tuple",
+        
+          title: "Counting the Realisable States of an N-Tuple",
+        
+        description: "Most entries of an n-tuple table can never be addressed on a Connect-4 board, because gravity forbids the patterns they describe. A column-by-column count, a closed form, a check against ten trained agents, and a ranking that stores a trained network without any indices.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/counting-realisable-ntuple-states/";
+          
+        },
+      },{id: "post-connect-4-as-a-reinforcement-learning-problem-amp-58-bitboards-afterstates-and-n-tuple-networks",
+        
+          title: "Connect-4 as a Reinforcement Learning Problem&amp;#58; Bitboards, Afterstates and N-Tuple Networks",
+        
+        description: "The building blocks of a Connect-4 agent that learns from self-play: thousands of games in parallel on bitboards, values for the positions after a move instead of for state-action pairs, an n-tuple network which replaces the value table, and the policy that turns its values into moves.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect4-as-a-reinforcement-learning-problem/";
+          
+        },
+      },{id: "post-crossing-the-frozen-lake-amp-58-monte-carlo-td-0-and-q-learning",
+        
+          title: "Crossing the Frozen Lake&amp;#58; Monte Carlo, TD(0) and Q-Learning",
+        
+        description: "Monte Carlo, TD(0) and Q-learning on an 8×8 Frozen Lake that is small enough to inspect every learned value: how experience turns into state values, why slippery ice changes them, and how action values lead to a policy that crosses the lake.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/frozen-lake-monte-carlo-td-q-learning/";
+          
+        },
+      },{id: "post-almost-equal-isosceles-triangles-when-height-nearly-matches-base",
+        
+          title: "Almost-Equal Isosceles Triangles: When Height Nearly Matches Base",
+        
+        description: "An exploration of a curious class of integer-sided isosceles triangles whose height differs from the base by exactly one. What begins as a simple geometric question quickly leads to Pell equations and elegant recurrences.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/pe3-38p100-almost-equal-isosceles-triangles/";
+          
+        },
+      },{id: "post-online-estimation-amp-58-updating-the-inverse-covariance-matrix",
+        
+          title: "Online Estimation&amp;#58; Updating the Inverse Covariance Matrix",
+        
+        description: "Deriving Woodbury and Sherman-Morrison updates for the scatter matrix step by step, handling the singular startup phase explicitly, and verifying the reported covariance and precision with Python and R.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/online-inverse-covariance/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-final-considerations",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; Final Considerations",
+        
+        description: "The remaining techniques, an honest accounting of what each optimization was actually worth, the ideas which did not work, and why a perfect-playing Connect-4 agent has learned nothing at all.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-final-considerations/";
+          
+        },
+      },{id: "post-online-estimation-amp-58-the-memory-of-an-exponentially-weighted-estimator",
+        
+          title: "Online Estimation&amp;#58; The Memory of an Exponentially Weighted Estimator",
+        
+        description: "Deriving the finite and limiting effective sample size of an exponentially weighted estimator step by step, revisiting the 100-versus-199 experiment, and stating carefully what the memory interpretation does and does not establish.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/memory-of-exponential-estimators/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-verification-and-benchmarking",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; Verification and Benchmarking",
+        
+        description: "How independent opening-book answers, mirror invariants and driver agreement provide evidence of correctness, followed by a paired timing comparison with stated statistical assumptions.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-verification-and-benchmarking/";
+          
+        },
+      },{id: "post-online-estimation-amp-58-the-covariance-of-a-weighted-mean",
+        
+          title: "Online Estimation&amp;#58; The Covariance of a Weighted Mean",
+        
+        description: "Deriving the covariance of a weighted sample mean line by line, stating the independence assumptions it needs, and showing why the covariance denominator must not be used to normalize the weights of a mean.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/covariance-of-weighted-means/";
+          
+        },
+      },{id: "post-the-hexadecimal-digit-canon-challenge-solution",
+        
+          title: "The Hexadecimal Digit Canon Challenge: Solution",
+        
+        description: "A complete solution to the Hexadecimal Digit Canon challenge, including the canonicalization rules, combinatorial reasoning, optimization strategy, and a Python implementation.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/pe-785p100-hexadecimal-digit-canon-solution/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-mtd-f-and-null-window-search",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; MTD(f) and Null-Window Search",
+        
+        description: "How a distance-aware score supplies game-derived bounds, and how MTD(f) and a binary null-window driver reconstruct exact values from narrow alpha-beta probes.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-mtdf-and-null-window-search/";
+          
+        },
+      },{id: "post-online-estimation-amp-58-exponential-forgetting",
+        
+          title: "Online Estimation&amp;#58; Exponential Forgetting",
+        
+        description: "Deriving exponentially decaying mean and covariance estimates in full, correcting the unrolled historical expansion, and distinguishing decay applied once per batch from decay applied once per observation.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/exponentially-weighted-estimation/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-opening-databases",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; Opening Databases",
+        
+        description: "How the 8- and 12-ply opening books encode millions of solved positions in compact fixed-width records, and how the original database pipeline is used by BitBully today.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-opening-databases/";
+          
+        },
+      },{id: "post-online-estimation-amp-58-weighted-observations-and-mini-batches",
+        
+          title: "Online Estimation&amp;#58; Weighted Observations and Mini-Batches",
+        
+        description: "Carrying the weighted scatter derivation from the thesis through in full, to obtain exact single-observation and mini-batch updates, together with a four-point example which catches an incorrect batch formula.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/weighted-mean-and-covariance/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-transposition-tables",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; Transposition Tables",
+        
+        description: "Why the same Connect-4 position keeps reappearing in the search tree, how Zobrist hashing exploits three properties of the exclusive OR, and why the more recent solver manages without it entirely.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-transposition-tables/";
+          
+        },
+      },{id: "post-online-estimation-amp-58-the-mean-and-the-covariance-matrix",
+        
+          title: "Online Estimation&amp;#58; The Mean and the Covariance Matrix",
+        
+        description: "Deriving a running mean and scatter matrix from the definitions, carrying every step of the algebra through, and distinguishing the unbiased covariance from the Gaussian maximum-likelihood estimate.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/online-mean-and-covariance/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-move-ordering",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; Move Ordering",
+        
+        description: "How the two solvers combine centre-first priorities, threat counts and parity heuristics, and how non-losing move generation removes branches before they reach alpha-beta.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-move-ordering/";
+          
+        },
+      },{id: "post-online-estimation-amp-58-learning-from-a-changing-data-stream",
+        
+          title: "Online Estimation&amp;#58; Learning from a Changing Data Stream",
+        
+        description: "Why streaming anomaly detection needs incremental statistics, and how this series connects means, covariances, forgetting and inverse updates back to Appendix B.2 of my PhD thesis.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/online-estimation-introduction/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-board-representations",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; Board Representations",
+        
+        description: "How CFour and BitBully encode a Connect-4 position in 64-bit words, and how guard bits, shifts, exact position codes, and generated masks change the operations used by the search.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-board-representations/";
+          
+        },
+      },{id: "post-solving-a-mini-sudoku-in-6502-assembly",
+        
+          title: "Solving a Mini Sudoku in 6502 Assembly",
+        
+        description: "A deep dive into solving 4x4 mini-Sudokus using a recursive backtracking algorithm written entirely in 6502 assembly, including design decisions, memory layout, and emulator-based inspection.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/mini-sudoku-asm/";
+          
+        },
+      },{id: "post-the-hexadecimal-digit-canon-challenge",
+        
+          title: "The Hexadecimal Digit Canon Challenge",
+        
+        description: "A combinatorial programming challenge set in base 16: define a digit-canonical form for hexadecimal numbers and compute the cumulative sum of these canonical values across rapidly growing digit ranges. Simple to state, but requiring careful counting and optimization at scale.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/pe-785p100-hexadecimal-digit-canon/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-tree-search-algorithms",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; Tree Search Algorithms",
+        
+        description: "How alpha-beta search turns the Minimax recurrence into a practical Connect-4 solver, what its bounds mean, and how the real BitBully loop implements the cutoff.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-tree-search-algorithms/";
+          
+        },
+      },{id: "post-short-notes-equal-partitions-products-and-decimal-structure",
+        
+          title: "Short Notes: Equal Partitions, Products, and Decimal Structure",
+        
+        description: "We study how splitting an integer into equal parts affects the maximum attainable product and how arithmetic properties of the optimum emerge. In particular, we relate a continuous optimization problem to the decimal structure of the resulting rational values.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/pe-83p100-quanity-equal-parts/";
+          
+        },
+      },{id: "post-short-notes-on-a-curious-prefix-sum-problem",
+        
+          title: "Short Notes: On a Curious Prefix-Sum Problem",
+        
+        description: "A deceptively simple recurrence leads to an unexpected challenge when computing its prefix sums. Solving it efficiently requires looking at the problem from a different angle.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/pe-818p100-generalized-parity-recurrence/";
+          
+        },
+      },{id: "post-short-notes-summing-non-isolated-divisors-across-all-subsets",
+        
+          title: "Short Notes: Summing Non-Isolated Divisors Across All Subsets",
+        
+        description: "A step-by-step combinatorial derivation of an efficient algorithm to compute S(n): the total sum of subset elements that divide another element in the same subset. The post shows how a brute-force exponential problem can be transformed into a fast method using number-theoretic structure and closed-form counting.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/pe-844p100-divisors-sets/";
+          
+        },
+      },{id: "post-building-intelligent-agents-for-connect-4-amp-58-first-steps",
+        
+          title: "Building Intelligent Agents for Connect-4&amp;#58; First Steps",
+        
+        description: "How a Java Connect-4 agent from 2012 led to the C++/Python solver BitBully, why the game is small enough to solve but large enough to make search engineering matter, and what this series will cover.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/connect-4-introduction-and-tree-search-algorithms/";
+          
+        },
+      },{id: "post-backpropagation-from-scratch-feed-forward-neural-networks-in-matrix-notation",
+        
+          title: "Backpropagation from Scratch: Feed-Forward Neural Networks in Matrix Notation",
+        
+        description: "A notation-first walkthrough of feed-forward neural networks and vectorized backpropagation, focusing on how the math translates directly into clean, correct implementations. Covers forward pass, backprop, batching, and practical training considerations.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/neural-nets-and-backprop/";
+          
+        },
+      },{id: "post-online-and-batch-incremental-estimation-of-covariance-matrices-and-means-in-python",
+        
+          title: "Online and Batch-Incremental Estimation of Covariance Matrices and Means in Python",
+        
+        description: "Learn how to estimate the mean, covariance, and inverse covariance matrices in an online or batch-incremental fashion. This post explains the theory behind forgetting factors and effective memory, provides Python implementations for both online and batch estimators, and investigates their accuracy and efficiency through experiments and visualizations.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/online-batch-estimate-cov-mu/";
+          
+        },
+      },{id: "post-the-relationship-between-the-mahalanobis-distance-and-the-chi-squared-distribution",
+        
+          title: "The Relationship between the Mahalanobis Distance and the Chi-Squared Distribution",
+        
+        description: "This post explores why the squared Mahalanobis distance of Gaussian data follows a Chi-square distribution. We cover the theory step by step, show empirical evidence, and explain how this relationship provides a principled way to set anomaly detection thresholds using quantiles.A companion Jupyter Notebook with code, benchmarks, and visualizations is provided to put the theory into practice.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/mahalanobis-distance/";
+          
+        },
+      },{id: "post-notes-on-the-runtime-complexity-of-latin-hypercube-sampling",
+        
+          title: "Notes on the Runtime Complexity of Latin Hypercube Sampling",
+        
+        description: "Exploring the runtime complexity of the Latin Hypercube Sampling (LHS) algorithm, this post investigates how computation time scales with the number of design points. By measuring runtimes, applying log-log transformations, and using weighted linear regression, we estimate the polynomial order of growth and provide practical insights into the expected performance of LHS for larger datasets.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/a-few-notes-on-the-runtime-complexity-of-latin-hypercube-sampling/";
+          
+        },
+      },{id: "post-implementing-the-mahalanobis-distance-in-python",
+        
+          title: "Implementing the Mahalanobis Distance in Python",
+        
+        description: "A hands-on Jupyter Notebook implementation of the Mahalanobis distance in Python. Covers theory, multiple implementations (NumPy, JAX, TensorFlow, SciPy), benchmarking on low- and high-dimensional data, visualizations, and its connection to the Chi-square distribution for anomaly detection.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/mahalanobis-distance-implementations/";
+          
+        },
+      },{id: "post-diy-iot-building-a-smart-adapter-plug-from-scratch-with-esp8266-01-and-mqtt",
+        
+          title: "DIY IoT: Building a Smart Adapter Plug from Scratch with ESP8266-01 and MQTT...",
+        
+        description: "A DIY IoT project using the ESP8266-01 module to build a network-controlled adapter plug from scratch. This project demonstrates how to create connected devices with minimal hardware and effort using Wi-Fi and MQTT.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/control-an-adapter-plug-with-an-esp8266-and-mqtt/";
+          
+        },
+      },{id: "post-seychelles-from-above-a-drone-journey-across-its-most-beautiful-beaches",
+        
+          title: "Seychelles from Above: A Drone Journey Across Its Most Beautiful Beaches",
+        
+        description: "Discover the Seychelles’ most stunning beaches from a new perspective. From the iconic Anse Source d’Argent on La Digue to the sweeping Anse Intendance on Mahé, these drone shots capture some of the islands’ breathtaking beauty.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/seychelles-images/";
+          
+        },
+      },{id: "post-short-notes-understanding-euclid-s-gcd-algorithm",
+        
+          title: "Short Notes: Understanding Euclid’s GCD Algorithm",
+        
+        description: "A concise walkthrough of why Euclid’s Algorithm correctly computes the greatest common divisor (GCD), using basic properties of divisibility and remainders.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/euclids-algorithm/";
+          
+        },
+      },{id: "post-conway-39-s-game-of-life",
+        
+          title: "Conway&#39;s Game of Life",
+        
+        description: "An introduction to Conway’s Game of Life with an implementation in R. We explore the simple rules behind this zero-player cellular automaton, simulate its evolution on a 100×100 grid, and visualize emerging patterns and population dynamics over time.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/conways-game-of-life/";
+          
+        },
+      },{id: "post-visualizing-high-dimensional-data-using-parallel-coordinates",
+        
+          title: "Visualizing High-Dimensional Data Using Parallel Coordinates",
+        
+        description: "A deep dive into the visualization technique of Parallel Coordinates (||-Coordinates), exploring its strengths, challenges, and practical applications in data mining. Through detailed case studies—including wine quality analysis and the MiniBooNe particle dataset—we demonstrate how this powerful tool can reveal hidden structures, correlations, and clusters in high-dimensional data. With insights into alpha blending, axis reordering, outlier handling, and visual classification, this post offers both theoretical background and hands-on use cases for using Parallel Coordinates effectively.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/visualizing-high-dimensional-data-with-parallel-coordinates/";
+          
+        },
+      },{id: "post-short-notes-the-multivariate-gaussian-distribution-with-a-diagonal-covariance-matrix",
+        
+          title: "Short Notes: The Multivariate Gaussian Distribution With a Diagonal Covariance Matrix",
+        
+        description: "This post explores how a multivariate Gaussian distribution simplifies when the covariance matrix is diagonal. By breaking down the math, we show how the density function factorizes into a product of independent univariate Gaussians—making both interpretation and computation more tractable.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/gaussian-distribution-with-a-diagonal-covariance-matrix/";
+          
+        },
+      },{id: "post-understanding-bootstrap-sampling-where-euler-s-number-meets-random-forests",
+        
+          title: "Understanding Bootstrap Sampling: Where Euler’s Number Meets Random Forests",
+        
+        description: "A common problem involves drawing a sample of size n from a set of n elements, with replacement. For example, in Random Forests, each decision tree is trained on a bootstrap sample drawn n times with replacement from the training data. A natural question is: how many unique examples can we expect in such a sample? Since sampling is done with replacement, some examples are likely selected multiple times, while others may not be selected at all.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/sampling-with-replacement-random-forest/";
+          
+        },
+      },{id: "post-beyond-3d-generalizing-the-vector-cross-product",
+        
+          title: "Beyond 3D: Generalizing the Vector Cross Product",
+        
+        description: "Imagine you are working in three-dimensional space and have two directions. You want to find a third direction that is perpendicular to both of them. In this setting, there&#39;s a well-known solution: the cross product. When applied to the two original directions, it produces a new one that is exactly orthogonal to both.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/a-generalization-of-the-vector-cross-product/";
+          
+        },
+      },{id: "post-a-post-with-marimo-snippets",
+        
+          title: "a post with marimo snippets",
+        
+        description: "running Python in the browser with marimo",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/marimo/";
+          
+        },
+      },{id: "post-math-challenge-the-sequence-of-fibonacho",
+        
+          title: "Math Challenge: The Sequence of Fibonacho",
+        
+        description: "The Fibonacho Sequence is a playful and intriguing twist on the classical Fibonacci numbers. Unlike its better-known cousin, the Fibonacho Sequence does not follow the same simple recurrence relation. Instead, it introduces a slightly different structure, making it a entertaining puzzle for math enthusiasts and programmers alike. Are you ready to dive into the challenge?",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2025/the-fibonacho-sequence/";
+          
+        },
+      },{id: "post-short-notes-upgrade-your-github-workflow-migrate-from-https-to-ssh",
+        
+          title: "Short Notes: Upgrade Your GitHub Workflow - Migrate from HTTPS to SSH",
+        
+        description: "A step-by-step guide to transitioning from HTTPS to SSH for secure and seamless GitHub repository management.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/migrating-git-from-https-to-ssh/";
+          
+        },
+      },{id: "post-designing-an-8-bit-integer-primality-test-using-logic-circuits",
+        
+          title: "Designing an 8-Bit Integer Primality Test Using Logic Circuits",
+        
+        description: "When working with digital circuits and number theory, I found that an interesting challenge is determining whether a given number is prime through purely combinational logic. Recently, I developed a circuit diagram for testing the primality of 8-bit integers using a Boolean function `f(a,b,c,d,e,f,g,h)`.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/primality-test-logical-circuit/";
+          
+        },
+      },{id: "post-short-notes-installing-gcc-13-on-debian-and-ubuntu",
+        
+          title: "Short Notes: Installing GCC 13 on Debian and Ubuntu",
+        
+        description: "Learn how to install and configure the latest GNU GCC/G++ compiler on Debian and Ubuntu systems. This step-by-step guide covers updating packages, adding the Toolchain Test PPA, installing GCC 13, verifying the installation, and setting it as the default compiler.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/installing-gcc/";
+          
+        },
+      },{id: "post-short-notes-installing-the-latest-cmake-on-debian-and-ubuntu",
+        
+          title: "Short Notes: Installing the Latest CMake on Debian and Ubuntu",
+        
+        description: "Learn how to install the latest version of CMake on Debian-based systems. This guide covers prerequisites, removing older versions, compiling from source, and verifying the installation.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/installing-cmake/";
+          
+        },
+      },{id: "post-stack-overflow-vulnerabilities",
+        
+          title: "Stack Overflow Vulnerabilities",
+        
+        description: "This blog post explores the fundamentals of buffer overflows, including how they arise in C and C++ programs, the role of process memory layout and the x86/IA-32 architecture, and the significance of stack frames. It covers common overflow types — stack-based, off-by-one, BSS, and heap — and shows how attackers use techniques like NOP-sledding to gain elevated privileges. Finally, it illustrates how to craft a working exploit by injecting shellcode into a vulnerable application’s memory space.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/buffer-overflows/";
+          
+        },
+      },{id: "post-a-short-implementation-of-booth-39-s-multiplication-algorithm-in-6502-assembly",
+        
+          title: "A short Implementation of Booth&#39;s Multiplication Algorithm in 6502 Assembly",
+        
+        description: "I implemented a 6502 assembly routine for multiplying two one-byte integers using Booth&#39;s algorithm. While the algorithm itself wasn&#39;t difficult to implement, it took time to create a solution that fit within 40 lines of code. I also wrote a test routine to verify the multiplication, covering various predefined combinations, edge cases, and scenarios where one factor is zero.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/an-efficient-implementation-of-the-booth-algorithm-in-6502-assembler/";
+          
+        },
+      },{id: "post-optimizing-lagged-fibonacci-generators-for-large-scale-computations",
+        
+          title: "Optimizing Lagged Fibonacci Generators for Large-Scale Computations",
+        
+        description: "Lagged Fibonacci Generators (LFGs) are powerful tools for generating pseudo-random sequences in simulations and cryptography. While traditional implementations become inefficient when computing sparse terms at large indices, this blog explores an optimized approach using matrix exponentiation and modular arithmetic. By encoding the recurrence relation in a transformation matrix and leveraging GPU acceleration, the method achieves scalability and speed, making it ideal for large-scale applications.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/lagged-fibo-sequences/";
+          
+        },
+      },{id: "post-some-interesting-properties-of-the-exclusive-or-xor",
+        
+          title: "Some Interesting Properties of the Exclusive Or (XOR)",
+        
+        description: "The exclusive-OR — also known as exclusive disjunction (short: XOR) or antivalence — is a Boolean operation that outputs true only when exactly one of its two inputs is true (i.e., when the inputs differ). XOR has numerous applications, including cryptography, Gray codes, parity checks, and CRC checks, among others. In this blog post, we will explore some of its interesting properties that can be useful in practice.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/a-few-properties-of-the-exclusive-or/";
+          
+        },
+      },{id: "post-efficient-computation-of-sparse-fibonacci-subsequences",
+        
+          title: "Efficient Computation of Sparse Fibonacci Subsequences",
+        
+        description: "The Fibonacci sequence is a cornerstone of mathematics, defined by its elegant recurrence relation. While traditionally computed iteratively or recursively, obtaining specific terms like the 1000th or 2000th number seems to require calculating all preceding terms. But is this really necessary?In this post, we explore a powerful technique to compute arbitrary Fibonacci terms directly — bypassing the need for sequential computation. We’ll also tackle an exciting challenge: efficiently finding one thousand Fibonacci numbers modulo a given value, corresponding to every 10th prime greater than a trillion.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/fibo-subsequences/";
+          
+        },
+      },{id: "post-don-39-t-drink-and-derive-amp-58-a-simple-proof-that-1-2",
+        
+          title: "Don&#39;t Drink and Derive&amp;#58; A Simple Proof that 1 = 2",
+        
+        description: "In this blog post, we present a fun little proof that 1 is actually equal to 2. Or is it?",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/a-simple-proof-that-1-2/";
+          
+        },
+      },{id: "post-cuda-basics-decoding-dtmf-signals",
+        
+          title: "CUDA Basics: Decoding DTMF Signals",
+        
+        description: "Discover the fundamentals of CUDA programming through a dual-tone multi-frequency (DTMF) signaling example. Learn how to generate DTMF signals, save them as .wav files, design FIR bandpass filters, and decode dialed keys. This project includes a CUDA/C++ implementation (dtmfCuda.cu) to showcase the power of parallel computing for signal processing.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/dtmf-cuda/";
+          
+        },
+      },{id: "post-a-few-bit-twiddling-tricks",
+        
+          title: "A few Bit-Twiddling Tricks",
+        
+        description: "When working with bit-fields, there are several techniques that can significantly speed up code — beyond the inherent performance benefits that bit-fields provide for many problems. In this post, I will introduce a few bit-twiddling tricks that I occasionally use, which can be useful for a variety of tasks.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/soa-few-bit-twiddling-tricks/";
+          
+        },
+      },{id: "post-the-monkey-and-coconut-problem",
+        
+          title: "The Monkey and Coconut Problem",
+        
+        description: "Three sailors and a monkey are stranded on a deserted island. They gather a pile of coconuts to divide the next morning. During the night, each sailor wakes up, divides the pile into three parts, gives the extra coconut to the monkey, hides his share, and restacks the remaining coconuts. In the morning, the remaining coconuts are again divided into three parts, with one coconut left over, which is given to the monkey.The question is: how many coconuts were originally in the pile?",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/the-sailors-problem/";
+          
+        },
+      },{id: "post-google-gemini-updates-flash-1-5-gemma-2-and-project-astra",
+        
+          title: 'Google Gemini updates: Flash 1.5, Gemma 2 and Project Astra <svg width="1.2rem" height="1.2rem" top=".5rem" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M17 13.5v6H5v-12h6m3-3h6v6m0-6-9 9" class="icon_svg-stroke" stroke="#999" stroke-width="1.5" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
+        
+        description: "We’re sharing updates across our Gemini family of models and a glimpse of Project Astra, our vision for the future of AI assistants.",
+        section: "Posts",
+        handler: () => {
+          
+            window.open("https://blog.google/technology/ai/google-gemini-update-flash-ai-assistant-io-2024/", "_blank");
+          
+        },
+      },{id: "post-short-notes-gradient-of-the-softmax-function-for-the-cross-entropy-loss",
+        
+          title: "Short Notes: Gradient of the Softmax Function for the Cross-Entropy Loss",
+        
+        description: "The softmax function in neural networks ensures outputs sum to one and are within [0,1]. Here&#39;s how to compute its gradients when the cross-entropy loss is applied.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/gradient-softmax-function-with-cross-entropy/";
+          
+        },
+      },{id: "post-obfuscating-a-function-amp-8211-how-not-to-write-code",
+        
+          title: "Obfuscating a Function &amp;#8211; How not to write Code",
+        
+        description: "A while back, I created a straightforward function to convert an integer into a new format, resulting in clear code. However, I inexplicably chose to obscure its purpose, leading to the following outcome: Read more in this post...",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/obsfucated-c-code/";
+          
+        },
+      },{id: "post-short-notes-eigendecomposition-of-a-matrix",
+        
+          title: "Short Notes: Eigendecomposition of a Matrix",
+        
+        description: "The derivation of the eigendecomposition is surprisingly simple. Read more here!",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/eigendecomposition/";
+          
+        },
+      },{id: "post-surprising-bank-investment",
+        
+          title: "Surprising Bank Investment",
+        
+        description: "Discover how investing in a startup turned into a financial rollercoaster. Your bank offers you a chance to invest in a new venture, with the promise of keeping all the profits if successful. Excited, you dive in with $1,000,000, providing 99% of the investment while the bank chips in the remaining 1%.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/surprising-investment/";
+          
+        },
+      },{id: "post-solving-peg-solitaire-with-efficient-bit-board-representations",
+        
+          title: "Solving Peg Solitaire with efficient Bit-Board Representations",
+        
+        description: "Many of us might now the board game peg solitaire and might even have one of its many variants at home. Peg solitaire is a one-player game played on a board with n holes and n - 1 pegs. The number of holes depends on the board variant. For example, the English variant consists of 33 holes while the typical diamond variant consists of 41 holes. The rules of the game are rather easy.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/solving-peg-solitaire/";
+          
+        },
+      },{id: "post-choosing-a-voltage-divider-resistor-for-a-light-dependent-resistor",
+        
+          title: "Choosing a Voltage Divider Resistor for a Light Dependent Resistor",
+        
+        description: "Imagine that you are planning to use a Light Dependent Resistor (LDR) for your new IoT prototype in order to detect whether or not a lamp is turned on in a (otherwise dark) room. A common way to solve this problem is the usage of a voltage divider circuit.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/voltage-divider/";
+          
+        },
+      },{id: "post-deriving-a-closed-form-solution-of-the-fibonacci-sequence",
+        
+          title: "Deriving a Closed-Form Solution of the Fibonacci Sequence",
+        
+        description: "The Fibonacci sequence might be one of the most famous sequences in the field of mathmatics and computer science. In this blog post we will derive an interesting closed-form solution to directly compute any arbitrary Fibonacci number without the necessity to obtain its predecessors first.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2024/fibonacci-closed/";
+          
+        },
+      },{id: "post-یک-نوشتهٔ-راست-چین",
+        
+          title: "یک نوشتهٔ راست‌چین",
+        
+        description: "نمونه‌ای از پشتیبانی زبان‌های راست‌چین",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2022/rtl/";
+          
+        },
+      },{id: "post-displaying-external-posts-on-your-al-folio-blog",
+        
+          title: 'Displaying External Posts on Your al-folio Blog <svg width="1.2rem" height="1.2rem" top=".5rem" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M17 13.5v6H5v-12h6m3-3h6v6m0-6-9 9" class="icon_svg-stroke" stroke="#999" stroke-width="1.5" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
+        
+        description: "",
+        section: "Posts",
+        handler: () => {
+          
+            window.open("https://medium.com/@al-folio/displaying-external-posts-on-your-al-folio-blog-b60a1d241a0a?source=rss-17feae71c3c4------2", "_blank");
+          
+        },
+      },{id: "books-the-godfather",
+          title: 'The Godfather',
+          description: "",
+          section: "Books",handler: () => {
+              window.location.href = "/books/the_godfather/";
+            },},{id: "news-bitbully-preview-v0-0-38-released-a-fast-connect-4-solver-for-python-3",
+          title: 'BitBully Preview v0.0.38 released: A fast Connect-4 Solver for Python 3',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/announcement_2/";
+            },},{id: "news-bitbully-databases-0-0-2-released-opening-databases-for-the-board-game-connect-4",
+          title: 'bitbully-databases 0.0.2 released: Opening Databases for the Board Game Connect-4.',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/announcement_3/";
+            },},{id: "news-bitbully-v0-0-74-released-a-fast-connect-4-solver-for-python-3",
+          title: 'BitBully v0.0.74 released: A fast Connect-4 Solver for Python 3',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/announcement_1/";
+            },},{id: "projects-bitbully",
+          title: 'BitBully',
+          description: "One of the fastest and perfect-playing Connect-4 solvers around",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/0_bitbully/";
+            },},{id: "projects-bitbully-databases",
+          title: 'BitBully Databases',
+          description: "Precomputed Connect-4 opening books with millions of evaluated positions",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/1_bitbully_databases/";
+            },},{id: "teachings-data-science-fundamentals",
+          title: 'Data Science Fundamentals',
+          description: "This course covers the foundational aspects of data science, including data collection, cleaning, analysis, and visualization. Students will learn practical skills for working with real-world datasets.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/data-science-fundamentals/";
+            },},{id: "teachings-introduction-to-machine-learning",
+          title: 'Introduction to Machine Learning',
+          description: "This course provides an introduction to machine learning concepts, algorithms, and applications. Students will learn about supervised and unsupervised learning, model evaluation, and practical implementations.",
+          section: "Teachings",handler: () => {
+              window.location.href = "/teachings/introduction-to-machine-learning/";
+            },},{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/MarkusThill", "_blank");
+        },
+      },{
+        id: 'social-linkedin',
+        title: 'LinkedIn',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.linkedin.com/in/markus-thill-a4991090", "_blank");
+        },
+      },{
+        id: 'social-researchgate',
+        title: 'ResearchGate',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://www.researchgate.net/profile/Markus-Thill/", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=Bu5eFxQAAAAJ", "_blank");
+        },
+      },{
+        id: 'social-projecteuler',
+        title: 'Projecteuler',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://projecteuler.net/", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script> <script src="/assets/al_search/js/shortcut-key.js"></script> </body> </html>
