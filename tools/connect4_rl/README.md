@@ -49,6 +49,7 @@ tools/connect4_rl/.venv/bin/pip install bitbully==0.0.79
 | --- | --- | --- |
 | `frozen_lake_rl.py` | part 3 | module: environment factory, the two fixed policies, first-visit Monte Carlo, TD(0), Q-learning, greedy evaluation, and the model-based reference computations |
 | `make_frozen_lake_figures.py` | part 3 | all figures and both videos of the Frozen Lake post; caches `data/prediction_*.json`, `data/q_learning.json` and `data/q_learning_tables.npz`. Board figures come from `FrozenLakeEnv`'s own renderer (sprites plus `set_v`/`set_q` overlays, as in the Lab 1 notebook), re-rendered at 2× resolution by `render_board()` |
+| `make_td_lambda_figures.py` | part 5 | the figures of the post: `three-ways.png`, an English redraw of the workshop slide "Three ways to the goal" (Monte Carlo, TD(λ), TD), and with `--thesis-dir <Thesis.d>` `trace-variants.png`, the schematic of the trace variants from the Master's thesis (`traces4.pdf`), converted with Ghostscript (`gs` on `PATH`). `--img-dir <dir>` writes the figures elsewhere for a look. The three widgets of the post are those of part 8 (`assets/js/connect4-td.js`, checked by `check_td_widgets.mjs`; the game widget reads part 8's `selfplay-games.json`) |
 | `connect4_environment.py` | part 7 | module: random games on a batch of boards, throughput, counting of state-action pairs and afterstates, table lookups of the n-tuple network, shared weights between positions of a game, comparison of the greedy move with BitBully |
 | `make_connect4_environment_figures.py` | part 7 | all figures, the thumbnail and the video of the post; caches every number of the post in `data/post07/numbers.json` (about 6 minutes on an Intel Core i7-3520M). Boards are drawn with `techdays26.gui_common.draw_board`. Needs the released agent, `checkpoints/L_repeat_1_step_25000.pt` (or `--checkpoint`) |
 | `ntuple_kernel.c` | part 8 | values, afterstate values and gradients of the n-tuple network on a CPU; stores only the realisable weights and adds up every table index from one precomputed number per column |
@@ -72,6 +73,12 @@ tools/connect4_rl/.venv/bin/pip install bitbully==0.0.79
 
 ```bash
 SDL_VIDEODRIVER=dummy tools/connect4_rl/.venv/bin/python tools/connect4_rl/make_frozen_lake_figures.py
+```
+
+Part 5 (the thesis figures need the unpacked LaTeX sources of the Master's thesis):
+
+```bash
+tools/connect4_rl/.venv/bin/python tools/connect4_rl/make_td_lambda_figures.py --thesis-dir <path to Thesis.d>
 ```
 
 Part 7:

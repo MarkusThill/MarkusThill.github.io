@@ -119,7 +119,7 @@ always meets an opponent of its own strength, weak at the beginning and strong a
 
 A learning agent needs a lot of games. The training runs of part 9 consist of 1.25 billion moves, which is hopeless if
 every move passes through a Python loop. The environment
-[`BoardBatch`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/src/techdays26/torch_board.py)
+[`BoardBatch`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/src/techdays26/torch_board.py)
 therefore never handles a single game. It stores $$B$$ games in three integer tensors of length $$B$$, and each of its
 operations advances all games together:
 
@@ -490,7 +490,7 @@ $$
 where $$V$$ is replaced by the reward $$r$$ if the move ends the game. With probability $$\varepsilon$$, the agent
 plays a uniformly random legal move instead. Exploration is indispensable here. Connect-4 is deterministic, and two
 deterministic players would repeat the same game over and over again. The function
-[`best_afterstate_values`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/src/techdays26/training.py)
+[`best_afterstate_values`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/src/techdays26/training.py)
 computes both candidates, the greedy and the random move, in one pass over the legal moves. Its central loop has at
 most seven iterations, independent of the number of boards:
 
@@ -622,13 +622,13 @@ agent plays against itself on 50,000 boards and adjusts its weights after each m
 ## Source Code
 
 - **Environment, network and policy** —
-  [`torch_board.py`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/src/techdays26/torch_board.py),
-  [`ntuple_network.py`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/src/techdays26/ntuple_network.py),
-  [`ntuples.py`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/src/techdays26/ntuples.py) and
-  [`training.py`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/src/techdays26/training.py)
+  [`torch_board.py`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/src/techdays26/torch_board.py),
+  [`ntuple_network.py`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/src/techdays26/ntuple_network.py),
+  [`ntuples.py`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/src/techdays26/ntuples.py) and
+  [`training.py`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/src/techdays26/training.py)
   in the repository [techdays26](https://github.com/MarkusThill/techdays26)
 - **Interactive notebook** —
-  [`lab2/0_problem_illustration.ipynb`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/0_problem_illustration.ipynb),
+  [`lab2/0_problem_illustration.ipynb`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/0_problem_illustration.ipynb),
   with widgets for the bitboards, the parallel games, the afterstates and the patterns
 - **Experiments, figures and video of this post** — `connect4_environment.py` and `make_connect4_environment_figures.py` in
   `tools/connect4_rl/` in the

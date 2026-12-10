@@ -406,7 +406,7 @@ games immediately, and the target network judges where these moves have led.
 ## The complete Loop
 
 With these parts, the training step can be written down. The following code is taken from the [training
-notebook](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/1_train_ntuple_net.ipynb),
+notebook](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/1_train_ntuple_net.ipynb),
 in which I have replaced the parts which we already know, the logging and unused options by comments:
 
 ```python
@@ -673,11 +673,11 @@ agent can be challenged directly in the browser.
 ## Source Code
 
 - **Training loop** —
-  [`lab2/1_train_ntuple_net.ipynb`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/1_train_ntuple_net.ipynb)
+  [`lab2/1_train_ntuple_net.ipynb`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/1_train_ntuple_net.ipynb)
   in the repository [techdays26](https://github.com/MarkusThill/techdays26), the notebook with which the agents of part 9
   were trained
 - **Interactive notebook** —
-  [`lab2/0_problem_illustration.ipynb`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/0_problem_illustration.ipynb),
+  [`lab2/0_problem_illustration.ipynb`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/0_problem_illustration.ipynb),
   with widgets for the credit assignment, the weights of the λ-return and the targets of single positions, which the
   widgets of this post recreate in JavaScript
 - **Fast version for the CPU, experiments and figures of this post** — `ntuple_kernel.c`, `connect4_training.py`,

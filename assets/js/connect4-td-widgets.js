@@ -1,5 +1,5 @@
 /**
- * Interactive widgets of part 8 of the reinforcement-learning series (the TD(lambda) training loop).
+ * Interactive widgets of parts 5 and 8 of the reinforcement-learning series (TD(lambda) and its training loop).
  *
  *   <div class="c4bb c4td" data-c4-lambda-weights></div>      weights of the truncated lambda-return
  *   <div class="c4bb c4td" data-c4-credit></div>              a table of values learns from one replayed game
@@ -56,16 +56,51 @@
   // ---------------------------------------------------------------------------------------------------------------
   // 1. Weights of the truncated lambda-return
   // ---------------------------------------------------------------------------------------------------------------
+  // data-terms="returns" (part 5) labels the bars as n-step returns of an episode; the default (part 8) as values of
+  // positions a number of moves ahead. The weights are the same.
+  const TERMS = {
+    values: {
+      sizeLabel: "n",
+      size: (root) => [0, 12, root.dataset.n || 5],
+      toN: (v) => v,
+      endLabel: "game ends after",
+      unit: (k) => `${k} move${k > 1 ? "s" : ""}`,
+      legend: "(1 − λ) λ<sup>j−1</sup>: value of the network j moves ahead",
+      what: (j, isEnd) => (isEnd ? "the result of the game" : `the value ${j} move${j > 1 ? "s" : ""} ahead`),
+      tick: (j, isEnd) => (isEnd ? "result" : String(j)),
+      axis: "moves ahead j",
+      rest: (k, isEnd) => (isEnd ? "the result of the game" : `the value ${k} moves ahead`),
+      mean: (m) => `On average, the target looks ${m} moves ahead`,
+      ends: { 0: " (λ = 0: one-step targets, TD(0)).", 1: " (λ = 1: all weight on the most distant value)." },
+    },
+    returns: {
+      sizeLabel: "horizon h − t",
+      size: (root) => [1, 20, root.dataset.horizon || 8],
+      toN: (v) => v - 1,
+      endLabel: "episode ends after",
+      unit: (k) => `${k} step${k > 1 ? "s" : ""}`,
+      legend: "(1 − λ) λ<sup>n−1</sup>: weight of the n-step return G<sub>t:t+n</sub>",
+      what: (j, isEnd) => (isEnd ? "the complete return G_t" : `the ${j}-step return`),
+      tick: (j, isEnd) => (isEnd ? "Gₜ" : String(j)),
+      axis: "length n of the n-step return",
+      rest: (k, isEnd) => (isEnd ? "the complete return Gₜ" : `the ${k}-step return`),
+      mean: (m) => `On average, the return is ${m} steps long`,
+      ends: { 0: " (λ = 0: the one-step target of TD(0)).", 1: " (λ = 1: all weight on the longest return)." },
+    },
+  };
+
   function buildWeights(root) {
+    const terms = TERMS[root.dataset.terms] || TERMS.values;
+    const [sizeMin, sizeMax, sizeValue] = terms.size(root);
     root.innerHTML = `
       <div class="c4bb-controls c4td-sliders">
         ${slider("λ", 0, 1, 0.01, root.dataset.lambda || 0.7)}
-        ${slider("n", 0, 12, 1, root.dataset.n || 5)}
-        ${slider("game ends after", 1, 7, 1, 7)}
+        ${slider(terms.sizeLabel, sizeMin, sizeMax, 1, sizeValue)}
+        ${slider(terms.endLabel, 1, terms.toN(+sizeValue) + 2, 1, terms.toN(+sizeValue) + 2)}
       </div>
       <svg class="c4td-chart" role="img" aria-label="Weights of the truncated lambda-return"></svg>
       <div class="c4bb-legend">
-        <span><i class="c4bb-sw c4td-estimate"></i>(1 − λ) λ<sup>j−1</sup>: value of the network j moves ahead</span>
+        <span><i class="c4bb-sw c4td-estimate"></i>${terms.legend}</span>
         <span><i class="c4bb-sw c4td-rest"></i><span data-role="rest"></span></span>
       </div>
       <p class="c4td-readout" aria-live="polite"></p>`;
@@ -75,12 +110,12 @@
 
     function render() {
       const lam = +lamIn.value;
-      const n = +nIn.value;
-      endIn.max = n + 2; // n + 2: the game does not end within the window
+      const n = terms.toN(+nIn.value);
+      endIn.max = n + 2; // n + 2: the game (episode) does not end within the window
       const end = +endIn.value <= n + 1 ? +endIn.value : null;
       outputs[0].textContent = lam.toFixed(2);
-      outputs[1].textContent = n;
-      outputs[2].textContent = end ? `${end} move${end > 1 ? "s" : ""}` : `≥ ${n + 2} moves`;
+      outputs[1].textContent = nIn.value;
+      outputs[2].textContent = end ? terms.unit(end) : `≥ ${terms.unit(n + 2)}`;
       const w = TD.horizonWeights(lam, n, end);
 
       svg.replaceChildren();
@@ -108,21 +143,17 @@
           { x: cx - bw / 2, y: y(v), width: bw, height: Math.max(H * v, 0.5), rx: 3, class: last ? "c4td-rest" : "c4td-estimate" },
           svg
         );
-        const what = last && end ? "the result of the game" : `the value ${j + 1} move${j ? "s" : ""} ahead`;
-        el("title", {}, bar, `weight of ${what}: ${v.toFixed(4)}`);
+        el("title", {}, bar, `weight of ${terms.what(j + 1, last && end)}: ${v.toFixed(4)}`);
         if (slot >= 36) el("text", { x: cx, y: y(v) - 5, class: "c4td-label", "text-anchor": "middle" }, svg, v.toFixed(3));
-        el("text", { x: cx, y: T + H + 17, class: "c4td-tick", "text-anchor": "middle" }, svg, last && end ? "result" : String(j + 1));
+        el("text", { x: cx, y: T + H + 17, class: "c4td-tick", "text-anchor": "middle" }, svg, terms.tick(j + 1, last && end));
       });
-      el("text", { x: L + W / 2, y: VH - 4, class: "c4td-axis", "text-anchor": "middle" }, svg, "moves ahead j");
+      el("text", { x: L + W / 2, y: VH - 4, class: "c4td-axis", "text-anchor": "middle" }, svg, terms.axis);
 
-      root.querySelector('[data-role="rest"]').textContent = end
-        ? `λ${superscript(end - 1)} = ${w[w.length - 1].toFixed(3)}: the rest of the weight goes to the result of the game`
-        : `λ${superscript(n)} = ${w[w.length - 1].toFixed(3)}: the rest of the weight goes to the value ${n + 1} moves ahead`;
+      root.querySelector('[data-role="rest"]').textContent =
+        `λ${superscript(w.length - 1)} = ${w[w.length - 1].toFixed(3)}: ` + `the rest of the weight goes to ${terms.rest(w.length, Boolean(end))}`;
       const mean = w.reduce((a, v, j) => a + (j + 1) * v, 0);
       root.querySelector(".c4td-readout").textContent =
-        `The weights add up to ${w.reduce((a, v) => a + v, 0).toFixed(3)}. ` +
-        `On average, the target looks ${mean.toFixed(2)} moves ahead` +
-        (lam === 0 ? " (λ = 0: one-step targets, TD(0))." : lam === 1 ? " (λ = 1: all weight on the most distant value)." : ".");
+        `The weights add up to ${w.reduce((a, v) => a + v, 0).toFixed(3)}. ` + terms.mean(mean.toFixed(2)) + (terms.ends[lam] || ".");
     }
 
     root.querySelectorAll("input").forEach((i) => i.addEventListener("input", render));
@@ -271,17 +302,18 @@
     };
   }
 
-  function describe(g, i) {
+  // data-no-example (part 5): the first game is not marked as the example discussed in the text (part 8)
+  function describe(g, i, markExample) {
     const outcome = g.result > 0 ? "Yellow wins" : g.result < 0 ? "Red wins" : "draw";
     const random = g.random.filter(Boolean).length;
-    return `${i === 0 ? "example of the post: " : ""}${g.moves.length} moves, ${outcome}, ${random} random move${random === 1 ? "" : "s"}`;
+    return `${i === 0 && markExample ? "example of the post: " : ""}${g.moves.length} moves, ${outcome}, ${random} random move${random === 1 ? "" : "s"}`;
   }
 
   function setUpGame(root, games) {
     root.innerHTML = `
       <div class="c4bb-controls">
         <label class="c4td-select">game <select data-opt="game">${games
-          .map((g, i) => `<option value="${i}">${i + 1}: ${describe(g, i)}</option>`)
+          .map((g, i) => `<option value="${i}">${i + 1}: ${describe(g, i, !("noExample" in root.dataset))}</option>`)
           .join("")}</select></label>
       </div>
       <div class="c4bb-controls c4td-sliders">

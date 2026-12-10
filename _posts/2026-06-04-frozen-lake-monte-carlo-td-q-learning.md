@@ -87,7 +87,7 @@ their own value is zero by definition.
 
 I use a slightly modified version of the Frozen Lake from the
 [Gymnasium](https://gymnasium.farama.org/environments/toy_text/frozen_lake/) library, which my repository
-[techdays26](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/src/techdays26/frozen_lake/frozen_lake_enhanced.py)
+[techdays26](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/src/techdays26/frozen_lake/frozen_lake_enhanced.py)
 provides as `FrozenLakeEnv`; I originally put this repository together for a hands-on workshop on
 reinforcement learning. Three details differ from Gymnasium's standard 8×8 task and change the
 learning problem, so they are worth stating explicitly: cell 42 is frozen instead of being a hole (nine holes
@@ -146,7 +146,7 @@ only illustrates states, moves and the ends of episodes, and nothing is learned 
 #### Playing on the Lake Yourself
 
 The repository techdays26 also contains an introductory Jupyter notebook,
-[`lab1/0_frozen_lake_problem.ipynb`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab1/0_frozen_lake_problem.ipynb),
+[`lab1/0_frozen_lake_problem.ipynb`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab1/0_frozen_lake_problem.ipynb),
 which follows the same path as this post. In it, you can steer the agent across the lake with the arrow keys,
 let the two policies below walk on it, and watch the estimates of Monte Carlo, TD(0) and Q-learning appear on
 the cells while they are being learned. The notebook opens a Pygame window and waits for key presses, so it has
@@ -747,11 +747,11 @@ against itself until it plays
   The module `frozen_lake_rl.py` contains every function quoted above, and `make_frozen_lake_figures.py`
   runs all experiments with fixed seeds and caches their results in `data/`.
 - **The Frozen Lake environment** —
-  [`frozen_lake_enhanced.py`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/src/techdays26/frozen_lake/frozen_lake_enhanced.py)
+  [`frozen_lake_enhanced.py`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/src/techdays26/frozen_lake/frozen_lake_enhanced.py)
   in the repository [techdays26](https://github.com/MarkusThill/techdays26), including the renderer which
   draws the lake and the values in the figures of this post.
 - **Interactive notebook** —
-  [`lab1/0_frozen_lake_problem.ipynb`](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab1/0_frozen_lake_problem.ipynb),
+  [`lab1/0_frozen_lake_problem.ipynb`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab1/0_frozen_lake_problem.ipynb),
   to be run locally as described in the section on the environment.
 - **Gymnasium** — [Frozen Lake documentation](https://gymnasium.farama.org/environments/toy_text/frozen_lake/)
   · [handling time limits](https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/)

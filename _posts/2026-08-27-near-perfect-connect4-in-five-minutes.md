@@ -415,8 +415,8 @@ even though the training recipe itself would carry over.
 ## Source Code
 
 - **Training notebook** — `lab2/1_train_ntuple_net.ipynb` in
-  [techdays26](https://github.com/MarkusThill/techdays26/blob/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49/lab2/1_train_ntuple_net.ipynb),
-  at the commit used for the runs of this post
+  [techdays26](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/1_train_ntuple_net.ipynb),
+  whose defaults are the settings of this post; the appendix names the commit of the runs
 - **Results of the training runs** — configuration, training metrics every 100 steps, all evaluation results
   as CSV files and the selection tournament, for the recipe and both variants, with a description of every column:
   [`assets/data/2026-08-27-near-perfect-connect4-in-five-minutes`](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/data/2026-08-27-near-perfect-connect4-in-five-minutes)
@@ -455,7 +455,9 @@ and the software versions (`params.json` in the results above):
 
 The settings of the notebook, with the names of its variables, are as follows. At this commit, the defaults
 of the notebook differ from them in $$B=20{,}000$$ and $$\tau=0.05$$ and do not save the final weights; the
-current version of the notebook uses the settings of this post as its defaults.
+current version of the notebook (commit
+[`520006a`](https://github.com/MarkusThill/techdays26/tree/520006a4cbe7ba8d97e635da4790f27d2518db5b)) uses the settings of
+this post as its defaults and differs from `c18a0b5` in nothing else of the training.
 
 | Notebook variable                         | Value                  | Meaning                                                                                                   |
 | ----------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
