@@ -1,8 +1,7 @@
 """
 Numbers and figures of part 8, "Self-Play That Learns: The TD(lambda) Connect-4 Training Loop".
 
-Run from the repository root with the harness environment (see README.md), after the training experiments
-(connect4_training_experiments.py):
+Run from the repository root with the harness environment (see README.md):
 
     tools/connect4_rl/.venv/bin/python tools/connect4_rl/make_connect4_training_figures.py
 
@@ -29,13 +28,10 @@ from matplotlib.colors import LinearSegmentedColormap
 import connect4_environment as ce
 import connect4_results as cr
 import connect4_training as ct
-import connect4_training_experiments as experiments
 import make_connect4_environment_figures as part7
 from make_connect4_environment_figures import AXIS, GRID, LETTERS, MOVE, MUTED, TEXT, board_panel, save
-from check_connect4_training import random_positions
 from techdays26.ntuple_network import NTupleNetwork
 from techdays26.torch_board import BoardBatch
-from techdays26.training import best_afterstate_values
 
 ROOT = Path(__file__).resolve().parents[2]
 SLUG = "2026-08-13-self-play-td-lambda-training-loop"
@@ -259,168 +255,6 @@ def fig_training_log(out: Path, repeats: list[cr.Repeat]) -> None:
     save(fig, out, "training-log.png")
 
 
-# ---------------------------------------------------------------------------------------------------------------------
-# The experiments on the laptop
-# ---------------------------------------------------------------------------------------------------------------------
-LABELS = {
-    "recipe": "recipe of part 9",
-    "td0": "one-step targets (λ = 0)",
-    "no_target_net": "no target network (τ = 1)",
-    "learn_from_random": "update after random moves",
-    "cut_at_random": "targets end at random moves",
-    "no_exploration": "no random moves (ε = 0)",
-}
-
-
-def load_experiments() -> dict[str, list[dict]]:
-    runs: dict[str, list[dict]] = {v: [] for v in LABELS}
-    games = json.loads((ct.HERE / "data/post08/games.json").read_text()) if (ct.HERE / "data/post08/games.json").exists() else {}
-    for variant in LABELS:
-        for path in sorted((ct.HERE / "data/post08/runs").glob(f"{variant}_[0-9].json")):
-            runs[variant].append(json.loads(path.read_text()) | {"games": games.get(path.stem)})
-    return runs
-
-
-def correct(run: dict, first: int, last: int) -> float:
-    """Share of correct moves (mean of the positions with 8 and 9 stones), averaged over the steps first...last."""
-    return float(np.mean([(c["correct_8"] + c["correct_9"]) / 2 for c in run["curve"] if first <= c["step"] <= last]))
-
-
-def pairs(winner_known: list[float]) -> np.ndarray:
-    """Mean of two consecutive distances, 1-2, 3-4, ...: knowing only whose turn it is scores 0.5."""
-    return np.array(winner_known).reshape(-1, 2).mean(axis=1)
-
-
-MEASURES = {  # title, value of a run
-    "correct moves after 1,000 steps": lambda run: correct(run, 600, 1_000),
-    "correct moves after 5,000 steps": lambda run: correct(run, 4_600, 5_000),
-    "wins against perfect play": lambda run: run["games"]["wins"] / sum(run["games"][k] for k in ("wins", "draws", "losses")),
-}
-
-
-def experiment_numbers(runs: dict[str, list[dict]]) -> dict:
-    return {v: {
-        **{m: [f(x) for x in rs] for m, f in MEASURES.items()},
-        "games": [x["games"] for x in rs],
-        **{k: [float(np.mean([c[k] for c in x["curve"][-10:]])) for x in rs] for k in ("loss", "mean_abs_V", "clipped")},
-        "minutes": [x["curve"][-1]["elapsed_s"] / 60 for x in rs],
-        "winner_known": {t: np.mean([pairs(x["winner_known"][t]) for x in rs[:5]], axis=0).tolist() for t in rs[0]["winner_known"]},
-    } for v, rs in runs.items() if rs}
-
-
-def differences(runs: dict[str, list[dict]]) -> dict:
-    """Differences between the means of two variants with 95% bootstrap confidence intervals over the runs."""
-    rng, result = np.random.default_rng(0), {}
-    compared = [(v, "recipe") for v in runs if v != "recipe"] + [("cut_at_random", "learn_from_random")]
-    for a, b in compared:
-        for title, f in MEASURES.items():
-            x, y = (np.array([f(run) for run in runs[v]]) for v in (a, b))
-            samples = rng.choice(x, (20_000, len(x))).mean(axis=1) - rng.choice(y, (20_000, len(y))).mean(axis=1)
-            result[f"{a} - {b}, {title}"] = [x.mean() - y.mean(), *np.percentile(samples, [2.5, 97.5])]
-    return result
-
-
-def steps_until(runs: list[dict], levels: tuple[float, ...] = (0.65, 0.7, 0.75)) -> dict:
-    """First test at which the mean share of correct moves over the runs reaches a level."""
-    mean = np.mean([[(c["correct_8"] + c["correct_9"]) / 2 for c in run["curve"]] for run in runs], axis=0)
-    return {x: runs[0]["curve"][int(np.argmax(mean >= x))]["step"] for x in levels}
-
-
-def fig_variants(out: Path, runs: dict[str, list[dict]]) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(12.4, 3.7), sharey=True)
-    for ax, (title, f), limits in zip(axes, MEASURES.items(), ((0.4, 0.9), (0.4, 0.9), (-0.03, 1.03))):
-        for y, (variant, rs) in enumerate(runs.items()):
-            x, color = np.array([f(run) for run in rs]), BLUE if variant == "recipe" else ORANGE
-            ax.plot(x, np.full(len(x), y), "o", ms=8, color=color, alpha=0.45, mec="white", mew=0.8)
-            ax.plot([x.mean()] * 2, [y - 0.27, y + 0.27], color=color, lw=3, solid_capstyle="round")
-            if variant == "recipe":
-                ax.axvline(x.mean(), color=BLUE, lw=1, alpha=0.5, zorder=0)
-        ax.set(xlim=limits, ylim=(len(runs) - 0.5, -0.5), yticks=range(len(runs)))
-        ax.set_title(title, fontsize=11, color=TEXT)
-        ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
-        ax.grid(axis="x", color=GRID, lw=0.7)
-        ax.set_axisbelow(True)
-        ax.tick_params(length=0, pad=5)
-        for spine in ("left", "right", "top"):
-            ax.spines[spine].set_visible(False)
-    axes[0].set_yticklabels(LABELS.values(), fontsize=11, color=TEXT)
-    fig.tight_layout(w_pad=2)
-    save(fig, out, "variants.png")
-
-
-def fig_winner_known(out: Path, runs: dict[str, list[dict]], reference: np.ndarray) -> None:
-    shown = {"100": "#a9c8ef", "500": "#6da3e4", "1000": BLUE, "5000": "#123a6d"}
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.1), sharey=True)
-    d = 2 * np.arange(len(reference)) + 1.5
-    for ax, variant, title in ((axes[0], "td0", "one-step target (λ = 0)"),
-                               (axes[1], "recipe", "truncated λ-return (λ = 0.7, n = 5)")):
-        ax.plot(d, reference, color=MUTED, lw=1.6, ls=(0, (5, 3)))
-        ax.text(23.6, 0.875, "trained agent of part 9", fontsize=10, color=MUTED, va="bottom")
-        for step, color in shown.items():
-            y = np.mean([pairs(x["winner_known"][step]) for x in runs[variant][:5]], axis=0)
-            ax.plot(d, y, color=color, lw=2.2, marker="o", ms=4.5, label=f"{int(step):,} steps")
-        ax.set(xlim=(24, 0.5), ylim=(0.44, 1.02), xlabel="moves before the end of the game", xticks=[24, 20, 16, 12, 8, 4, 1])
-        ax.set_title(title, fontsize=11, color=TEXT)
-        ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
-        ax.grid(color=GRID, lw=0.7)
-        ax.set_axisbelow(True)
-        ax.tick_params(length=0, pad=5)
-    axes[0].set_ylabel("winner recognized")
-    axes[1].legend(*[x[::-1] for x in axes[1].get_legend_handles_labels()], frameon=False, fontsize=10, loc="upper left",
-                   bbox_to_anchor=(1.0, 1.0), title="after")
-    fig.tight_layout(w_pad=2)
-    save(fig, out, "winner-known.png")
-
-
-def self_play_variety(net: ct.CompactNTupleNetwork, epsilon: float, B: int = 2_000) -> dict:
-    """How different are B complete games of self-play?"""
-    torch.manual_seed(0)
-    board, history = BoardBatch.empty(B, "cpu"), []
-    while not bool((done := board.done()).all()):
-        mv = ct.epsilon_greedy_moves(board, net, torch.rand(B) < epsilon)
-        board.play_masks(torch.where(done, 0, mv))
-        history.append(torch.where(done, 0, mv))
-    reward = board.reward()
-    return {"different_games": len(torch.stack(history, dim=1).unique(dim=0)), "yellow_wins": int((reward == 1).sum()),
-            "draws": int((reward == 0).sum()), "red_wins": int((reward == -1).sum())}
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# Where the time goes on a CPU
-# ---------------------------------------------------------------------------------------------------------------------
-def timings(full: NTupleNetwork, B: int = 1_000) -> dict:
-    """Milliseconds for the parts of a training step with B boards, original code and compact network."""
-    board = random_positions(2 * B)
-    board = BoardBatch(*(getattr(board, f)[:B].clone() for f in ("all_tokens", "active_tokens", "moves_left")))
-    G, randomize, result = torch.zeros(B), torch.rand(B) < 0.1, {"B": B, "threads": torch.get_num_threads()}
-    policies = {
-        "original": lambda net: best_afterstate_values(board, net, randomize=randomize, use_non_losing=False),
-        "compact": lambda net: ct.epsilon_greedy_moves(board, net, randomize),
-    }
-    for name, net in (("original", full), ("compact", ct.CompactNTupleNetwork().load_full(full))):
-        net.requires_grad_(True)
-        target = [p.detach().clone() for p in net.parameters()]
-        opt = torch.optim.Adam(net.parameters(), lr=1e-12, fused=name == "compact" or None)
-
-        def gradient() -> None:
-            opt.zero_grad(set_to_none=True)
-            (net(board) - G).pow(2).mean().backward()
-
-        def follow() -> None:
-            for t, p in zip(target, net.parameters()):
-                t.mul_(0.85).add_(p.data, alpha=0.15)
-
-        with torch.no_grad():
-            part = {"moves": ct.timed(lambda: policies[name](net)), "value": ct.timed(lambda: net(board))}
-        part["gradient"] = ct.timed(gradient)
-        part["clipping"] = ct.timed(lambda: torch.nn.utils.clip_grad_norm_(net.parameters(), 0.1))
-        part["adam"], part["target_network"] = ct.timed(opt.step), ct.timed(follow)
-        part["step"] = sum(part.values()) + part["value"]  # the target network evaluates two positions per board
-        result[name] = {k: 1_000 * v for k, v in part.items()}
-        net.requires_grad_(False)
-    return result
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--checkpoint", type=Path, default=part7.CHECKPOINT)
@@ -429,6 +263,8 @@ def main() -> None:
 
     full = NTupleNetwork.load(str(args.checkpoint)).requires_grad_(False)
     recipe, numbers = ct.Settings(), json.loads(NUMBERS.read_text()) if NUMBERS.exists() else {}
+    for key in ("experiments", "differences", "steps_until", "released_agent", "timings"):  # laptop experiments, removed
+        numbers.pop(key, None)
     numbers["worked_example"] = worked_example(full, recipe)
     fig_worked_example(args.img_dir, numbers["worked_example"])
     fig_thumbnail(args.img_dir, numbers["worked_example"])
@@ -439,22 +275,6 @@ def main() -> None:
     fig_training_log(args.img_dir, repeats)
     if "squared_errors" not in numbers:
         numbers["squared_errors"] = ct.squared_errors(ct.CompactNTupleNetwork().load_full(full), 0.1, B=5_000, warmup=100)
-    runs = load_experiments()
-    compact = ct.CompactNTupleNetwork().load_full(full)
-    reference = pairs(experiments.TestGames().winner_known(compact))
-    numbers["experiments"] = experiment_numbers(runs)
-    numbers["differences"] = differences(runs)
-    numbers["steps_until"] = {v: steps_until(runs[v]) for v in ("recipe", "td0")}
-    numbers["released_agent"] = {"winner_known": reference.tolist(), **experiments.TestPositions().share_correct(compact)}
-    for variant, epsilon in (("recipe", 0.1), ("no_exploration", 0.0)):
-        numbers["experiments"][variant]["self_play_of_2000_games"] = variety = []
-        for path in sorted(experiments.CHECKPOINTS.glob(f"{variant}_[0-9].pt")):
-            compact.W.data.copy_(torch.load(path))
-            variety.append(self_play_variety(compact, epsilon))
-    fig_variants(args.img_dir, runs)
-    fig_winner_known(args.img_dir, runs, reference)
-    if "timings" not in numbers:
-        numbers["timings"] = timings(full)
     NUMBERS.write_text(json.dumps(numbers, indent=1) + "\n")
 
 

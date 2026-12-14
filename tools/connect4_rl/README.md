@@ -20,7 +20,7 @@ git -C tools/connect4_rl/.techdays26 checkout c18a0b5f3f2a3fdc48fec5c8872c698ac6
 tools/connect4_rl/.venv/bin/pip install --no-deps -e tools/connect4_rl/.techdays26
 ```
 
-The Connect-4 experiments of parts 7 and 8 additionally need PyTorch and the BitBully solver; the CPU build is
+The Connect-4 scripts of parts 7 and 8 additionally need PyTorch and the BitBully solver; the CPU build is
 sufficient. Part 8 also needs `gcc` with OpenMP, since `connect4_training.py` compiles `ntuple_kernel.c` on first use:
 
 ```bash
@@ -53,10 +53,9 @@ tools/connect4_rl/.venv/bin/pip install bitbully==0.0.79
 | `connect4_environment.py` | part 7 | module: random games on a batch of boards, throughput, counting of state-action pairs and afterstates, table lookups of the n-tuple network, shared weights between positions of a game, comparison of the greedy move with BitBully |
 | `make_connect4_environment_figures.py` | part 7 | all figures, the thumbnail and the video of the post; caches every number of the post in `data/post07/numbers.json` (about 6 minutes on an Intel Core i7-3520M). Boards are drawn with `techdays26.gui_common.draw_board`. Needs the released agent, `checkpoints/L_repeat_1_step_25000.pt` (or `--checkpoint`) |
 | `ntuple_kernel.c` | part 8 | values, afterstate values and gradients of the n-tuple network on a CPU; stores only the realisable weights and adds up every table index from one precomputed number per column |
-| `connect4_training.py` | part 8 | module: `CompactNTupleNetwork` (the network on top of the kernel, convertible from and to `NTupleNetwork`), `train` (the loop of `lab2/1_train_ntuple_net.ipynb` with the variants of the post), the weights of the λ-return, the replayed game of the credit-assignment figure, squared errors with and without random moves |
+| `connect4_training.py` | part 8 | module: `CompactNTupleNetwork` (the network on top of the kernel, convertible from and to `NTupleNetwork`), `train` (the loop of `lab2/1_train_ntuple_net.ipynb`; the option `exploration="cut"` gives the targets which end at random moves, as in the checkbox of the target widget), the weights of the λ-return, the replayed game of the credit-assignment figure, squared errors with and without random moves |
 | `check_connect4_training.py` | part 8 | runs the training cell of the notebook unchanged on a small batch, replays its moves in `train` and compares the weights (→ `data/post08/check.json`, about 10 minutes) |
-| `connect4_training_experiments.py` | part 8 | the training runs of the post: `positions` labels the test positions with BitBully, `run <variant> <seeds>` trains (→ `data/post08/runs/`), `play` lets the final agents play against perfect play (→ `data/post08/games.json`), `export` writes the published results to `assets/data/` |
-| `make_connect4_training_figures.py` | part 8 | all figures and the thumbnail of the post; numbers in `data/post08/numbers.json`. Needs the released agent and the training runs |
+| `make_connect4_training_figures.py` | part 8 | all figures and the thumbnail of the post; numbers in `data/post08/numbers.json` (worked example, credit assignment, logs of the ten runs of part 9, squared errors of the released agent). Needs the released agent |
 | `export_td_widget_data.py` | part 8 | the eight self-play games of the target widget (→ `assets/data/2026-08-13-self-play-td-lambda-training-loop/selfplay-games.json`) and reference values for its check: weights of the λ-return, the replayed game of the credit-assignment widget, and the targets which `train` computes for the stored games (→ `data/post08/widget_reference.json`). Needs the released agent |
 | `check_td_widgets.mjs` | part 8 | loads the shipped `assets/js/connect4-td.js` and compares its weights, replays and targets with the reference (largest difference 2.2e-16 for weights and replays, 5.0e-5 for targets, since the stored values are rounded to four decimals) |
 | `check_quotes.py` | all | `check_quotes.py <post> <sources>`: are the Python listings of a post taken verbatim from the sources (modules or notebooks)? |
@@ -87,21 +86,12 @@ Part 7:
 tools/connect4_rl/.venv/bin/python tools/connect4_rl/make_connect4_environment_figures.py
 ```
 
-Part 8 (about 6 hours for the 50 runs on an Intel Core i7-3520M; existing runs are skipped):
+Part 8 (the check takes about 10 minutes, the figures and the widget data about one minute):
 
 ```bash
 export OMP_NUM_THREADS=2 GOMP_SPINCOUNT=0
 py="tools/connect4_rl/.venv/bin/python tools/connect4_rl"
 $py/check_connect4_training.py
-$py/connect4_training_experiments.py positions
-for v in recipe td0 no_target_net no_exploration learn_from_random cut_at_random; do
-    $py/connect4_training_experiments.py run $v 0 1 2 3 4
-done
-for v in recipe no_target_net learn_from_random cut_at_random; do
-    $py/connect4_training_experiments.py run $v 5 6 7 8 9
-done
-$py/connect4_training_experiments.py play
-$py/connect4_training_experiments.py export
 $py/make_connect4_training_figures.py
 $py/export_td_widget_data.py
 node tools/connect4_rl/check_td_widgets.mjs

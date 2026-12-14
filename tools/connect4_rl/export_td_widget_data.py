@@ -19,9 +19,8 @@ import torch
 
 import connect4_environment as ce
 import connect4_training as ct
-from make_connect4_environment_figures import LETTERS
+from make_connect4_environment_figures import CHECKPOINT as RELEASED, LETTERS
 from make_connect4_training_figures import EXAMPLE, GAME, ROOT, SLUG
-from connect4_training_experiments import RELEASED
 from techdays26.ntuple_network import NTupleNetwork
 from techdays26.torch_board import BoardBatch
 

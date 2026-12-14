@@ -1,9 +1,9 @@
 ---
 layout: post
 title: "Self-Play That Learns&#58; The TD(λ) Connect-4 Training Loop"
-modified: 2026-08-13T09:00:51+01:00
+modified: 2026-12-10T09:00:51+01:00
 categories: [ML, programming]
-description: "How an n-tuple network learns Connect-4 from its own games: the truncated λ-return, the treatment of random moves, one gradient step worked out by hand, the target network and the complete training loop, with a look at the logs of the real runs and experiments which leave out one part at a time."
+description: "How an n-tuple network learns Connect-4 from its own games: the truncated λ-return, the treatment of random moves, one gradient step worked out by hand, the target network and the complete training loop, with a look at the logs of the real training runs."
 tags: [reinforcement learning, temporal difference learning, self-play, n-tuple networks, Connect-4, AI, python]
 thumbnail: assets/img/2026-08-13-self-play-td-lambda-training-loop/thumbnail.png
 giscus_comments: true
@@ -20,6 +20,15 @@ series_part: 8
 
 {% include series_connect4_rl.liquid %}
 
+The notebook for this post is
+[`lab2/1_train_ntuple_net.ipynb`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/1_train_ntuple_net.ipynb)
+in my repository [techdays26](https://github.com/MarkusThill/techdays26). It contains the complete training loop and
+trains an agent from scratch in Google Colab with a GPU runtime. The widgets of this post recreate parts of
+[`lab2/0_problem_illustration.ipynb`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/0_problem_illustration.ipynb)
+from the same repository in the browser.
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/1_train_ntuple_net.ipynb)
+
 At the end of {% include series_link.liquid series="connect4-rl" part=7 text="part 7" %}, we had an agent which can
 play Connect-4 but knows nothing about it. It looks at all positions it can reach with its next move, asks an n-tuple
 network for their values, and takes the best one. As long as the 26 million weights of the network are zero, the only
@@ -31,8 +40,7 @@ The complete training loop has about sixty lines of code, and each of them has a
 in which the information flows: how the result of a game finds its way back to the opening, what happens if one of the
 moves was a random one, how far a single gradient step moves the value of a position, and why there are two copies of
 the network. After that, we look at the logs of the ten training runs from
-{% include series_link.liquid series="connect4-rl" part=9 text="part 9" %}, which contain a surprise about the loss. In
-the last part of the post, I train smaller agents on a laptop and leave out one component of the loop at a time.
+{% include series_link.liquid series="connect4-rl" part=9 text="part 9" %}, which contain a surprise about the loss.
 
 <!--more-->
 
@@ -131,7 +139,7 @@ then the positions two moves before them, and so on. The question of which of th
 for a win is known as the **credit assignment problem**, and TD(0) answers it very slowly.
 
 This can be illustrated with a thought experiment. A table with one value per position, all of them zero at first,
-learns from a single game which lasts 30 moves and is won by Yellow. The same game is replayed again and again, and each
+learns from a single game which lasts 30 moves and ends with a win. The same game is replayed again and again, and each
 time, all values move half of the way towards their targets. The left half of the next figure shows how the win spreads.
 With each replay, it advances by half a position on average, and the value of the empty board reaches 0.5 only after 59
 replays. The right half shows the same experiment with the target which we actually use, and which needs 21 replays.
@@ -262,8 +270,8 @@ The following widget computes the targets for all positions of this game and of 
 played against itself. It uses the same procedure as the training loop, and for $$\lambda=0.7$$, $$n=5$$ and the position
 after 11 moves of the first game, it arrives at the target of the figure. The upper part shows the values of all
 positions, and the bars in the lower part show with which weights they enter the target of the selected position.
-Positions in which a random move was made are not updated, for reasons which the next section explains, and the checkbox
-switches to a variant which we will meet at the end of the post.
+Positions in which a random move was made are not updated, for reasons which the next section explains. The checkbox
+switches to the alternative described at the end of that section, in which the targets end at the next random move.
 
 <div class="c4bb c4td" data-c4-td-game data-games="{{ '/assets/data/2026-08-13-self-play-td-lambda-training-loop/selfplay-games.json' | relative_url }}"></div>
 
@@ -299,11 +307,16 @@ the game is rated a little worse for the player in danger than it should be, sin
 
 The alternative would be to end the target before the next random move, i.e. to use the value of the last position which
 was reached by greedy moves only. In the language of eligibility traces, this means to reset the traces after a random
-move. I compared both options for the agents of 2015 {% cite ThillMA15 --file thesis %}. With resetting, they learned
-slightly faster, but without it, they were slightly stronger in the end (a success rate of 93.3% compared with 92.3%
-against a perfect-playing Minimax agent). Without resetting, on the other hand, the training broke down completely for
-$$\lambda\ge0.9$$, probably because the consequences of random moves were then carried back too far. We will repeat this
-comparison for the present loop further below.
+move. In my Master's thesis of 2015, I compared both options {% cite ThillMA15 --file thesis %}, and
+{% include series_link.liquid series="connect4-rl" part=5 text="part 5" %} describes the experiments. The agents with
+resetting and replacing traces ($$\lambda=0.8$$) learned faster than those with accumulating traces ($$\lambda=0.5$$):
+they needed 305,000 instead of 370,000 training games until their success rate, the average score against a
+perfect-playing Minimax agent, crossed 80% for the first time. The agents without resetting, however, were stronger in
+the end, with a success rate of 92.3% compared with 90.6%. Without resetting, on the other hand, the training broke down
+completely for $$\lambda\ge0.9$$, probably because the consequences of random moves were then carried back too far. The
+loop of this post does not reset either, but its window limits how far back these consequences can reach. Apart from
+the position in which the random move was made, which is not updated, they enter the targets of at most the five
+positions before it.
 
 <br>
 
@@ -396,7 +409,7 @@ which amounts to 5.7 steps for $$\tau=0.15$$. This is a very short memory. In th
 networks, Lillicrap et al. used the same kind of update with $$\tau=0.001$$ {% cite Lillicrap16 --file thesis %}, which
 corresponds to an average age of 999 steps. Their batches consisted of at most 64 transitions, however, whereas a step
 of our loop averages over 45,000 positions from as many different games, so there is presumably much less noise to be
-smoothed out. Whether our loop needs the second network at all is one of the questions of the experiments below.
+smoothed out.
 
 The two networks thus have different tasks. The trained network chooses the moves, so that each improvement affects the
 games immediately, and the target network judges where these moves have led.
@@ -513,137 +526,6 @@ sign that the agent has stopped learning, and the only reliable way to observe i
 
 <br>
 
-## Training on a Laptop
-
-To find out how much each part of the loop contributes to the result, many training runs are necessary, but they may be
-much smaller than those of part 9. I carried them out on a laptop. Its processor, an Intel Core i7-3520M from
-2012, has two cores, and there is no GPU. The code of the notebook is not made for such a machine. With only 1,000 boards,
-a single step takes 1.4 seconds. Half of this time is needed to choose the moves, because the network has to evaluate up
-to seven afterstates per board. Another quarter goes to the optimizer, the clipping and the target network. They process
-all 26 million weights in each step, regardless of the number of boards.
-
-Two properties of the game allow a much faster version:
-
-1. Only 2,150,326 of the weights belong to contents of the cells which can occur on a board, since there are no floating
-   stones in Connect-4.
-   [Counting the Realisable States of an N-Tuple]({% post_url 2026-08-06-counting-realisable-ntuple-states %}) explains
-   how to count and number these entries. If we store only them, the optimizer has 12 times less work.
-2. The index of a table entry is a sum with one summand for each column of the board. A column has only 127 possible
-   states, from empty to full, so that all summands can be computed in advance. Moreover, a move changes only one column.
-   The indices of an afterstate are obtained from those of the current position by replacing a single summand.
-
-I implemented both ideas in a small C program, which computes the values and the gradients. The rest of the loop remained
-in PyTorch. The following table compares both versions on the laptop (the fastest of five measurements in each case):
-
-| Milliseconds for 1,000 boards              | Code of the notebook | Compact tables |
-| ------------------------------------------ | -------------------: | -------------: |
-| Choosing the moves                         |                  703 |            8.5 |
-| Two evaluations by the target network      |                  142 |            4.9 |
-| Value and gradient of the oldest positions |                  178 |            6.2 |
-| Clipping, Adam and target network          |                  365 |           14.7 |
-| Sum                                        |                1,388 |           34.1 |
-
-<br>
-
-It is easy to make a mistake in such a conversion, and a training loop with a small mistake often still learns something.
-I therefore executed the training function of the notebook without any changes for 400 steps with 250 boards, recorded its
-moves and replayed them in my version. Afterwards, 811,391 weights of the original network were different from zero, all
-of them among the 2.15 million which I store, and the weights of the two networks agreed up to a relative difference of
-$$1.3\cdot10^{-5}$$, which can be attributed to rounding errors.
-
-For the experiments, I trained with 2,000 boards and 5,000 steps. These are 10 million moves, less than 1% of the 1.25
-billion moves of a training run in part 9. All other settings are the same as there. A run takes about six minutes,
-including the tests of the agent every 100 steps.
-
-#### How the Knowledge spreads
-
-The thought experiment at the beginning suggested that the knowledge about the outcome of a game moves from the end
-towards the opening, and that the λ-return accelerates this process. With the laptop runs, we can check whether this also
-happens in real training. For this purpose, the trained agent of part 9 played 4,000 games against itself, each of which
-started with eight random moves. During the training of the small agents, I showed them the positions of these games and
-counted how often the sign of the value names the later winner. An agent which knows nothing scores 50%.
-
-{% include figure.liquid
-   path="assets/img/2026-08-13-self-play-td-lambda-training-loop/winner-known.png"
-   alt="Share of games in which the value names the later winner, over the number of moves before the end; with the lambda-return, the curves rise faster and earlier positions follow sooner than with one-step targets."
-   class="img-fluid rounded z-depth-1 imgcenter" zoomable=true width="100%"
-   caption="Share of the test games in which the sign of the value names the later winner, depending on the number of moves until the end of the game (mean of five runs). Games won by Yellow and by Red have the same weight, and each point is the mean of two consecutive positions, so that a network which only knows whose turn it is also scores 50%. The dashed line belongs to the agent which played the games."
-%}
-
-With one-step targets, the network has learned something about the last moves after 500 steps. One or two moves before the
-end, it names the winner in 70% of the games, but eleven or more moves before the end, in only 56%. With the λ-return, the
-corresponding values are 75% and 60 to 62%. After 1,000 steps, the advantage in the earliest positions has grown further
-(64% compared with 58%). The knowledge does not advance as a sharp front as in the thought experiment,
-since the games differ from each other, have different lengths and share their weights. Nevertheless, the order is the
-same: the end of the game comes first, and the one-step targets take longer to reach the beginning. After 5,000 steps,
-the difference has become smaller but is still there.
-
-#### One Component at a Time
-
-In the remaining experiments, I changed one part of the loop at a time:
-
-- **One-step targets:** $$\lambda=0$$, i.e. TD(0).
-- **No target network:** $$\tau=1$$, so that the values in the targets come from the trained network itself.
-- **Update after random moves:** All positions are updated, including those in which a random move was made.
-- **Targets end at random moves:** The target uses only values up to the next random move, as if the eligibility traces
-  were reset.
-- **No random moves:** $$\varepsilon=0$$.
-
-I measured the strength of the agents in two ways. The first one uses 12,301 positions with eight or nine stones in
-which not all moves lead to the same result, and counts how often the agent chooses a move which preserves the best
-possible result according to the solver BitBully. Random moves achieve 35% in this test, and the trained agent of part 9
-achieves 88%. The second one is the test of part 9: the final agents make the first move in 200 games against BitBully,
-which plays perfectly and chooses at random among equally good moves.
-
-{% include figure.liquid
-   path="assets/img/2026-08-13-self-play-td-lambda-training-loop/variants.png"
-   alt="Dot plot of six training variants: without random moves all measures are far worse, one-step targets are somewhat worse, and the other variants are close to the recipe."
-   class="img-fluid rounded z-depth-1 imgcenter" zoomable=true width="100%"
-   caption="Six variants of the training loop with 2,000 boards and 5,000 steps. Each dot is one training run, and the vertical bars are the means (ten runs per variant, five for the one-step targets and for the runs without random moves). The share of correct moves is averaged over the last five tests up to the given step, which take place every 100 steps. The right part shows the share of wins of the final agents in 200 games against perfect play."
-%}
-
-The **random moves** are by far the most important component. Without them, the agents choose a correct move in only 51%
-of the positions after 5,000 steps, which is even less than after 1,000 steps, and none of them wins a single game. The
-reason becomes visible when we look at the games from which they learn. After the training, I let each of these agents
-play 2,000 games against itself. Three of the five agents play only two different games, and the other two play 29 and
-48, which differ only because ties between almost equal values are broken at random. For each agent, all 2,000 games
-have the same winner. The agents of the recipe, whose moves are random with a probability of 10%, play between 1,480 and
-1,702 different games, and both sides win. Without exploration, the agent only becomes more and more certain about the
-few games it knows. One of these runs even ended with a loss of $$10^{-6}$$, although its agent finds the right move in
-only 54% of the positions.
-
-The **λ-return** roughly doubles the speed of learning. With the recipe, the agents reach 65, 70 and 75% correct moves
-after 600, 1,000 and 2,000 steps, and with one-step targets after 1,100, 2,100 and 4,300 steps. The factor is smaller
-than the 2.94 of the thought experiment, but the direction is the same. At the end, the agents with one-step targets are
-still 4.3 percentage points behind, and they win 5% of the games against perfect play instead of 40%.
-
-The **target network** makes no measurable difference in these experiments. The agents without it learn equally fast and
-end up with 80.2% correct moves, compared with 79.8% for the recipe (the 95% confidence interval of the difference
-ranges from −0.4 to +1.2 percentage points). This is in line with part 9, where values of $$\tau$$ between 0.05 and 0.25
-led to agents of similar strength. A possible explanation lies in the structure of the n-tuple network. An update
-affects only those positions which share weights with the updated one, and due to the separate tables of the two
-players, the values one, three or five moves ahead do not change at all. The feedback of a network on its own targets is
-therefore probably much weaker than in a deep network.
-
-The three ways of **treating random moves** are close together as well, but their order is the one we would expect. The
-share of correct moves is 79.1% if all positions are updated, 79.8% with the rule of the recipe, and 80.4% if the
-targets also end at the next random move. Only the difference between the first and the last variant can be
-distinguished from chance (1.3 percentage points, with a confidence interval from 0.5 to 2.1). The agents whose targets
-end at random moves also have the highest win rate against perfect play, 54% compared with 40% for the recipe. With ten
-runs each, however, this difference is still uncertain (confidence interval from −2 to +32). For the agents of 2015,
-resetting the traces led to faster learning and to slightly weaker agents. Here, the speed is the same, and the final
-agents are at least not weaker. It would be worthwhile to repeat the comparison with full training runs.
-
-The results of the games against perfect play should be interpreted with caution, since they scatter widely. The agents
-of the recipe win between 0 and 66.5% of their games. They always make the same move in the same position, and a single
-mistake in the opening can cost all 200 games. Of the 40 agents of the four best variants, five do not win any game, and
-three of these already begin with the wrong column. Choosing the right move in 80% of the test positions is not enough
-against an opponent who punishes each mistake. The share of correct moves is the more reliable measure for comparing the
-variants. For the same reason, I trained ten agents for each of these four variants, after the first five had not been
-sufficient to tell them apart.
-
-<br>
-
 ## Summary and Outlook
 
 We have gone through all parts of a loop which turns an n-tuple network without any knowledge into a strong Connect-4
@@ -651,22 +533,12 @@ player. The truncated λ-return combines what is known one to six moves later in
 is sufficient to compute it for thousands of boards at the same time. Positions which were left by a random move are not
 updated, unless this move ended the game. Adam gives the changes of all weights a similar size, no matter how often a
 weight is used, and a second network provides the values for the targets. The loss says little about the progress,
-since most of it is caused by random moves which nobody can predict.
+since most of it is caused by random moves which nobody can predict. For the same reason, the values which the loop
+learns are those of an agent which makes a random move from time to time, and not exactly the values of perfect play.
 
-Not all of these components are equally important. In the experiments with small batches, the training failed without
-random moves and took about twice as long without the λ-return. The treatment of random moves made only a small difference
-and the target network none which I could measure, although there are good arguments for both.
-
-Some limitations should be kept in mind. The experiments on the laptop played less than 1% of the moves of a full training
-run, with a learning rate and an $$\varepsilon$$ which I had chosen for much larger batches. Components which make no
-difference here may still matter in longer runs, and I have not repeated the comparison on the GPU. The results also apply
-to n-tuple networks only. In a deep network, each update affects all positions, and I would not conclude from these
-experiments that such a network can be trained without a target network. Finally, the values which the loop learns are
-those of an agent which makes a random move from time to time, and not exactly the values of perfect play.
-
-{% include series_link.liquid series="connect4-rl" part=9 text="Part 9" %} shows what becomes of the loop with the full
-number of boards and steps. It evaluates the agents against perfect play and against weaker opponents, and the trained
-agent can be challenged directly in the browser.
+{% include series_link.liquid series="connect4-rl" part=9 text="Part 9" %} shows how strong the agents of this loop
+become. It evaluates them against perfect play and against weaker opponents, and the trained agent can be challenged
+directly in the browser.
 
 <br>
 
@@ -680,65 +552,20 @@ agent can be challenged directly in the browser.
   [`lab2/0_problem_illustration.ipynb`](https://github.com/MarkusThill/techdays26/blob/520006a4cbe7ba8d97e635da4790f27d2518db5b/lab2/0_problem_illustration.ipynb),
   with widgets for the credit assignment, the weights of the λ-return and the targets of single positions, which the
   widgets of this post recreate in JavaScript
-- **Fast version for the CPU, experiments and figures of this post** — `ntuple_kernel.c`, `connect4_training.py`,
-  `check_connect4_training.py`, `connect4_training_experiments.py` and `make_connect4_training_figures.py` in
-  `tools/connect4_rl/` in the
-  [source of this blog](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/tools/connect4_rl)
+- **Figures and numbers of this post** — `make_connect4_training_figures.py` in `tools/connect4_rl/` in the
+  [source of this blog](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/tools/connect4_rl); the worked
+  example and the squared errors of the released agent are computed with `connect4_training.py` and `ntuple_kernel.c`,
+  a CPU version of the network and the loop, which `check_connect4_training.py` compares with the notebook
 - **Widgets of this post** — `connect4-td.js` (weights, replays and targets) and `connect4-td-widgets.js` in
   [`assets/js/`](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/js);
   `export_td_widget_data.py` and `check_td_widgets.mjs` in `tools/connect4_rl/` compare the targets with those of the
   training loop
-- **Results of the laptop experiments** —
+- **Self-play games of the target widget** —
   [`assets/data/2026-08-13-self-play-td-lambda-training-loop/`](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/data/2026-08-13-self-play-td-lambda-training-loop),
-  with a description of all columns
+  with a description of all fields
 - **Logs of the ten runs of part 9** —
   [`assets/data/2026-08-27-near-perfect-connect4-in-five-minutes/`](https://github.com/MarkusThill/MarkusThill.github.io/tree/master/assets/data/2026-08-27-near-perfect-connect4-in-five-minutes)
 - **BitBully** — [GitHub](https://github.com/MarkusThill/BitBully) · [PyPI](https://pypi.org/project/bitbully/)
-
-<br>
-
-## Appendix: Settings of the Laptop Experiments
-
-| Hardware and software |                                                                                                             |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Processor             | Intel Core i7-3520M (2 cores, 2.9 GHz), 2 threads, no GPU                                                   |
-| Python, PyTorch       | 3.12, 2.15.0 (CPU version)                                                                                  |
-| BitBully              | 0.0.79, with the 12-ply opening book with distances                                                         |
-| techdays26            | commit [`c18a0b5`](https://github.com/MarkusThill/techdays26/tree/c18a0b5f3f2a3fdc48fec5c8872c698ac647dc49) |
-
-<br>
-
-The settings of the training, with the names of the variables in the notebook, are the following. Apart from the first two
-rows, they are those of part 9.
-
-| Variable                          | Value                                   | Meaning                                                                               |
-| --------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------- |
-| `B`                               | 2,000                                   | Boards played in parallel (part 9: 50,000)                                            |
-| `n_steps`                         | 5,000                                   | Training steps (part 9: 25,000)                                                       |
-| `epsilon`                         | 0.1                                     | Probability of a random move                                                          |
-| `lam`, `n_truncate`               | 0.7, 5                                  | Truncated λ-return                                                                    |
-| `tau`                             | 0.15                                    | Speed of the target network                                                           |
-| `lr_initial`, `lr_final`, `gamma` | $$3\cdot10^{-4}$$, $$10^{-6}$$, 0.99999 | Learning rate and its decay; $$2.9\cdot10^{-4}$$ after 5,000 steps                    |
-| Adam                              | (0.9, 0.999), $$10^{-8}$$               | $$(\beta_1,\beta_2)$$ and the constant in the denominator, default values             |
-| `gradient_clip_max_norm`          | 0.1                                     | Clipping of the gradient                                                              |
-| Seeds                             | 0 to 9, or 0 to 4                       | Ten runs per variant, five for one-step targets and for the runs without random moves |
-
-<br>
-
-The variants change a single setting: $$\lambda=0$$ (`lam`), $$\tau=1$$ (`tau`), $$\varepsilon=0$$ (`epsilon`), or the
-treatment of random moves. If the targets end at random moves and the move made in $$S_{t+j}$$ was a random one which did
-not end the game, then $$v_{t+j}$$ also receives the weight of all later values.
-
-The test positions are random samples of all unfinished positions with eight and nine stones, 10,000 for each number of
-stones. In 6,292 and 6,009 of them, respectively, the legal moves do not all lead to the same result with perfect play,
-and only these were used. Yellow is to move in the first set and Red in the second, and the share of correct moves is the
-mean of both.
-
-In the games against perfect play, the agent follows the same rules as in part 9. It makes the move with the best value,
-wins immediately if it can, and avoids moves after which the opponent could win immediately. The values are cut off after
-two decimals, and among equal ones, the agent prefers the column which is closest to the center. BitBully searches without
-a depth limit and chooses at random among the moves with the best score, which takes the number of moves until the end of
-the game into account. There was no time limit.
 
 <br>
 

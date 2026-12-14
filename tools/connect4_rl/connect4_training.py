@@ -1,10 +1,10 @@
 """
-TD(lambda) self-play training of the n-tuple network on a CPU: the experiments of part 8.
+TD(lambda) self-play training of the n-tuple network on a CPU, for the numbers and widget checks of part 8.
 
 `train` is the training loop of the notebook lab2/1_train_ntuple_net.ipynb (techdays26), step by step, with the same
 ring buffer, targets, optimizer and target network. The only difference lies in the network. `CompactNTupleNetwork`
 computes the same function as `NTupleNetwork`, but it stores only the realisable table entries and evaluates them with
-ntuple_kernel.c, which makes experiments on a laptop possible. `check_connect4_training.py` verifies the equivalence.
+ntuple_kernel.c, which makes it fast enough for a CPU. `check_connect4_training.py` verifies the equivalence.
 
 Needs a C compiler with OpenMP (gcc); the kernel is compiled on first use.
 """
